@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Tasks &middot; Task tracker{% endblock %}
+
+{% block content %}
+  <h1 class="page-title">
+    {% if active_status %}{{ status_labels[active_status] }} tasks{% else %}All tasks{% endif %}
+    <span class="count">{{ tasks|length }}</span>
+  </h1>
+
+  {% if tasks %}
+    <ul class="tasks">
+      {% for task in tasks %}
+        <li class="task">
+          <span class="badge status-{{ task.status }}">{{ status_labels[task.status] }}</span>
+          <span class="task-title">{{ task.title }}</span>
+          <span class="badge prio-{{ task.priority }}">{{ priority_labels[task.priority] }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">No tasks here yet.</p>
+  {% endif %}
+{% endblock %}

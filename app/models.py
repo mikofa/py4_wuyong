@@ -5,6 +5,9 @@ from dataclasses import dataclass
 STATUSES = ("todo", "in_progress", "done")
 PRIORITIES = ("low", "medium", "high")
 
+STATUS_LABELS = {"todo": "To do", "in_progress": "In progress", "done": "Done"}
+PRIORITY_LABELS = {"low": "Low", "medium": "Medium", "high": "High"}
+
 
 @dataclass
 class Task:

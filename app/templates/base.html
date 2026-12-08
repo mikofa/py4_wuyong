@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Task tracker{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Task tracker</a>
+    <nav class="filters">
+      <a href="/" class="{% if active_status is none %}is-active{% endif %}">All</a>
+      {% for status in statuses %}
+        <a href="/?status={{ status }}"
+           class="{% if active_status == status %}is-active{% endif %}">{{ status_labels[status] }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="foot">Lab #4 &middot; Python in Industrial Environment</footer>
+</body>
+</html>

@@ -1,0 +1,168 @@
+:root {
+  --ink: #1b2b3a;
+  --muted: #6b7785;
+  --line: #dfe5ec;
+  --bg: #f6f8fa;
+  --card: #ffffff;
+  --accent: #2e5b8a;
+  --todo: #8a94a0;
+  --doing: #b07d2b;
+  --done: #1e6b42;
+  --low: #9aa4ae;
+  --medium: #2e5b8a;
+  --high: #b03a2e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* ---------- top bar ---------- */
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filters a {
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.filters a:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.filters a.is-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ---------- layout ---------- */
+
+.wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+
+.page-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 18px;
+  font-size: 1.5rem;
+}
+
+.count {
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* ---------- task list ---------- */
+
+.tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.task-title {
+  flex: 1;
+  font-weight: 500;
+}
+
+.badge {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-todo {
+  background: #eef1f4;
+  color: var(--todo);
+}
+
+.status-in_progress {
+  background: #fbf1de;
+  color: var(--doing);
+}
+
+.status-done {
+  background: #e4f2ea;
+  color: var(--done);
+}
+
+.prio-low {
+  color: var(--low);
+}
+
+.prio-medium {
+  color: var(--medium);
+}
+
+.prio-high {
+  color: var(--high);
+}
+
+.empty {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ---------- footer ---------- */
+
+.foot {
+  padding: 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.82rem;
+  border-top: 1px solid var(--line);
+}

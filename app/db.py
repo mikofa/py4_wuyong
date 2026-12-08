@@ -67,13 +67,18 @@ def seed_tasks(conn: sqlite3.Connection) -> None:
     )
 
 
-def list_tasks() -> list[Task]:
-    """All tasks, the newest first."""
+def list_tasks(status: str | None = None) -> list[Task]:
+    """All tasks, the newest first; one status only when it is given."""
+    query = "SELECT * FROM tasks"
+    params: list[str] = []
+    if status:
+        query += " WHERE status = ?"
+        params.append(status)
+    query += " ORDER BY created_at DESC, id DESC"
+
     conn = get_connection()
     try:
-        rows = conn.execute(
-            "SELECT * FROM tasks ORDER BY created_at DESC, id DESC"
-        ).fetchall()
+        rows = conn.execute(query, params).fetchall()
     finally:
         conn.close()
     return [Task.from_row(row) for row in rows]

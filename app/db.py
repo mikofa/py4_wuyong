@@ -82,3 +82,54 @@ def list_tasks(status: str | None = None) -> list[Task]:
     finally:
         conn.close()
     return [Task.from_row(row) for row in rows]
+
+
+def get_task(task_id: int) -> Task | None:
+    """One task by its id, or None when there is no such row."""
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    finally:
+        conn.close()
+    return Task.from_row(row) if row is not None else None
+
+
+def create_task(title: str, description: str, status: str, priority: str) -> int:
+    """Insert a task and return the id the database gave it."""
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            "INSERT INTO tasks (title, description, status, priority)"
+            " VALUES (?, ?, ?, ?)",
+            (title, description, status, priority),
+        )
+        conn.commit()
+        return int(cursor.lastrowid)
+    finally:
+        conn.close()
+
+
+def update_task(
+    task_id: int, title: str, description: str, status: str, priority: str
+) -> None:
+    """Overwrite the editable fields of one task."""
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE tasks SET title = ?, description = ?, status = ?, priority = ?"
+            " WHERE id = ?",
+            (title, description, status, priority, task_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def delete_task(task_id: int) -> None:
+    """Remove one task; the route checks that it exists before calling this."""
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        conn.commit()
+    finally:
+        conn.close()

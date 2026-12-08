@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.title }} &middot; Task tracker{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="/">&larr; All tasks</a></p>
+
+  <article class="card detail">
+    <div class="detail-head">
+      <span class="badge status-{{ task.status }}">{{ status_labels[task.status] }}</span>
+      <span class="badge prio-{{ task.priority }}">{{ priority_labels[task.priority] }} priority</span>
+    </div>
+
+    <h1 class="detail-title">{{ task.title }}</h1>
+
+    {% if task.description %}
+      <p class="detail-text">{{ task.description }}</p>
+    {% else %}
+      <p class="detail-text empty-text">No description.</p>
+    {% endif %}
+
+    <p class="meta">Created {{ task.created_at }} &middot; #{{ task.id }}</p>
+
+    <div class="row actions">
+      <a class="btn primary" href="/tasks/{{ task.id }}/edit">Edit</a>
+      <form method="post" action="/tasks/{{ task.id }}/delete"
+            onsubmit="return confirm('Delete this task?');">
+        <button type="submit" class="btn danger">Delete</button>
+      </form>
+    </div>
+  </article>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}{% if task_id %}Edit task{% else %}New task{% endif %} &middot; Task tracker{% endblock %}
+
+{% block content %}
+  <h1 class="page-title">{% if task_id %}Edit task{% else %}New task{% endif %}</h1>
+
+  {% if errors %}
+    <ul class="errors">
+      {% for error in errors %}
+        <li>{{ error }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <form class="card form" method="post"
+        action="{% if task_id %}/tasks/{{ task_id }}/edit{% else %}/tasks{% endif %}">
+    <label>
+      <span>Title</span>
+      <input type="text" name="title" value="{{ values.title }}" autofocus>
+    </label>
+
+    <label>
+      <span>Description</span>
+      <textarea name="description" rows="4">{{ values.description }}</textarea>
+    </label>
+
+    <div class="row">
+      <label>
+        <span>Status</span>
+        <select name="status">
+          {% for status in statuses %}
+            <option value="{{ status }}"{% if values.status == status %} selected{% endif %}>{{ status_labels[status] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>
+        <span>Priority</span>
+        <select name="priority">
+          {% for priority in priorities %}
+            <option value="{{ priority }}"{% if values.priority == priority %} selected{% endif %}>{{ priority_labels[priority] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="row actions">
+      <button type="submit" class="btn primary">Save</button>
+      <a class="btn" href="{% if task_id %}/tasks/{{ task_id }}{% else %}/{% endif %}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

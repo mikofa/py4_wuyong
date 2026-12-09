@@ -4,32 +4,63 @@ import os
 import sqlite3
 from pathlib import Path
 
-from app.models import Task
+from app.models import Project, Task
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS projects (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT    NOT NULL,
+    description TEXT    NOT NULL DEFAULT '',
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS tasks (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     title       TEXT    NOT NULL,
     description TEXT    NOT NULL DEFAULT '',
     status      TEXT    NOT NULL DEFAULT 'todo',
     priority    TEXT    NOT NULL DEFAULT 'medium',
-    created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    project_id  INTEGER REFERENCES projects (id) ON DELETE CASCADE
 );
 """
 
+TASK_SELECT = """
+SELECT t.id, t.title, t.description, t.status, t.priority, t.created_at,
+       t.project_id, p.title AS project_title
+FROM tasks AS t
+LEFT JOIN projects AS p ON p.id = t.project_id
+"""
+
+PROJECT_SELECT = """
+SELECT p.id, p.title, p.description, p.created_at,
+       COUNT(t.id) AS task_count
+FROM projects AS p
+LEFT JOIN tasks AS t ON t.project_id = p.id
+GROUP BY p.id
+"""
+
+DEMO_PROJECTS = [
+    ("Lab #4 work", "Everything that belongs to the course assignment."),
+    ("Personal", "Small things that are not part of the course."),
+]
+
+# title, description, status, priority, index of the project (None = no project)
 DEMO_TASKS = [
     ("Read the assignment brief",
-     "Check the level requirements before writing code.", "done", "high"),
+     "Check the level requirements before writing code.", "done", "high", 0),
     ("Design the tasks table",
-     "Decide the columns and the allowed values of status.", "done", "medium"),
+     "Decide the columns and the allowed values of status.", "done", "medium", 0),
     ("Build the task list page",
-     "Render the list with Jinja2 and filter it by status.", "in_progress", "high"),
+     "Render the list with Jinja2 and filter it by status.", "in_progress", "high", 0),
     ("Add the create form",
-     "The title is required, the priority has three values.", "todo", "medium"),
+     "The title is required, the priority has three values.", "todo", "medium", 0),
     ("Write the README",
-     "Installation steps and the commands that start the project.", "todo", "low"),
+     "Installation steps and the commands that start the project.", "todo", "low", None),
+    ("Buy groceries",
+     "Milk, bread and something for dinner.", "todo", "low", 1),
 ]
 
 
@@ -51,30 +82,48 @@ def init_db() -> None:
     conn = get_connection()
     try:
         conn.executescript(SCHEMA)
-        empty = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0] == 0
-        if empty:
+        if conn.execute("SELECT COUNT(*) FROM projects").fetchone()[0] == 0:
+            seed_projects(conn)
+        if conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0] == 0:
             seed_tasks(conn)
         conn.commit()
     finally:
         conn.close()
 
 
-def seed_tasks(conn: sqlite3.Connection) -> None:
-    """Insert a few records, so that an empty database is not a blank page."""
+def seed_projects(conn: sqlite3.Connection) -> None:
+    """Insert the demo projects."""
     conn.executemany(
-        "INSERT INTO tasks (title, description, status, priority) VALUES (?, ?, ?, ?)",
-        DEMO_TASKS,
+        "INSERT INTO projects (title, description) VALUES (?, ?)", DEMO_PROJECTS
+    )
+
+
+def seed_tasks(conn: sqlite3.Connection) -> None:
+    """Insert the demo tasks and attach them to the demo projects."""
+    project_ids = [
+        row["id"] for row in conn.execute("SELECT id FROM projects ORDER BY id")
+    ]
+    rows = []
+    for title, description, status, priority, index in DEMO_TASKS:
+        project_id = None
+        if index is not None and index < len(project_ids):
+            project_id = project_ids[index]
+        rows.append((title, description, status, priority, project_id))
+    conn.executemany(
+        "INSERT INTO tasks (title, description, status, priority, project_id)"
+        " VALUES (?, ?, ?, ?, ?)",
+        rows,
     )
 
 
 def list_tasks(status: str | None = None) -> list[Task]:
     """All tasks, the newest first; one status only when it is given."""
-    query = "SELECT * FROM tasks"
+    query = TASK_SELECT
     params: list[str] = []
     if status:
-        query += " WHERE status = ?"
+        query += " WHERE t.status = ?"
         params.append(status)
-    query += " ORDER BY created_at DESC, id DESC"
+    query += " ORDER BY t.created_at DESC, t.id DESC"
 
     conn = get_connection()
     try:
@@ -88,20 +137,26 @@ def get_task(task_id: int) -> Task | None:
     """One task by its id, or None when there is no such row."""
     conn = get_connection()
     try:
-        row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+        row = conn.execute(TASK_SELECT + " WHERE t.id = ?", (task_id,)).fetchone()
     finally:
         conn.close()
     return Task.from_row(row) if row is not None else None
 
 
-def create_task(title: str, description: str, status: str, priority: str) -> int:
+def create_task(
+    title: str,
+    description: str,
+    status: str,
+    priority: str,
+    project_id: int | None = None,
+) -> int:
     """Insert a task and return the id the database gave it."""
     conn = get_connection()
     try:
         cursor = conn.execute(
-            "INSERT INTO tasks (title, description, status, priority)"
-            " VALUES (?, ?, ?, ?)",
-            (title, description, status, priority),
+            "INSERT INTO tasks (title, description, status, priority, project_id)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (title, description, status, priority, project_id),
         )
         conn.commit()
         return int(cursor.lastrowid)
@@ -110,15 +165,20 @@ def create_task(title: str, description: str, status: str, priority: str) -> int
 
 
 def update_task(
-    task_id: int, title: str, description: str, status: str, priority: str
+    task_id: int,
+    title: str,
+    description: str,
+    status: str,
+    priority: str,
+    project_id: int | None = None,
 ) -> None:
     """Overwrite the editable fields of one task."""
     conn = get_connection()
     try:
         conn.execute(
-            "UPDATE tasks SET title = ?, description = ?, status = ?, priority = ?"
-            " WHERE id = ?",
-            (title, description, status, priority, task_id),
+            "UPDATE tasks SET title = ?, description = ?, status = ?, priority = ?,"
+            " project_id = ? WHERE id = ?",
+            (title, description, status, priority, project_id, task_id),
         )
         conn.commit()
     finally:
@@ -131,5 +191,45 @@ def delete_task(task_id: int) -> None:
     try:
         conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
         conn.commit()
+    finally:
+        conn.close()
+
+
+def list_projects() -> list[Project]:
+    """All projects with the number of tasks that belong to each of them."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(PROJECT_SELECT + " ORDER BY p.id").fetchall()
+    finally:
+        conn.close()
+    return [Project.from_row(row) for row in rows]
+
+
+def get_project(project_id: int) -> Project | None:
+    """One project by its id, or None when there is no such row."""
+    query = """
+    SELECT p.id, p.title, p.description, p.created_at,
+           (SELECT COUNT(*) FROM tasks AS t WHERE t.project_id = p.id) AS task_count
+    FROM projects AS p
+    WHERE p.id = ?
+    """
+    conn = get_connection()
+    try:
+        row = conn.execute(query, (project_id,)).fetchone()
+    finally:
+        conn.close()
+    return Project.from_row(row) if row is not None else None
+
+
+def create_project(title: str, description: str) -> int:
+    """Insert a project and return the id the database gave it."""
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            "INSERT INTO projects (title, description) VALUES (?, ?)",
+            (title, description),
+        )
+        conn.commit()
+        return int(cursor.lastrowid)
     finally:
         conn.close()

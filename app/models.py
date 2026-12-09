@@ -10,8 +10,34 @@ PRIORITY_LABELS = {"low": "Low", "medium": "Medium", "high": "High"}
 
 
 @dataclass
+class Project:
+    """One project; a task may belong to at most one of them."""
+
+    id: int
+    title: str
+    description: str
+    created_at: str
+    task_count: int = 0
+
+    @classmethod
+    def from_row(cls, row) -> "Project":
+        """Build a Project from a sqlite3.Row returned by the database layer."""
+        data = dict(row)
+        return cls(
+            id=data["id"],
+            title=data["title"],
+            description=data["description"],
+            created_at=data["created_at"],
+            task_count=data.get("task_count", 0),
+        )
+
+
+@dataclass
 class Task:
-    """One task, exactly as it is stored in the tasks table."""
+    """One task, exactly as it is stored in the tasks table.
+
+    ``project_title`` is filled in by the query, not stored on the task.
+    """
 
     id: int
     title: str
@@ -19,15 +45,20 @@ class Task:
     status: str
     priority: str
     created_at: str
+    project_id: int | None = None
+    project_title: str | None = None
 
     @classmethod
     def from_row(cls, row) -> "Task":
         """Build a Task from a sqlite3.Row returned by the database layer."""
+        data = dict(row)
         return cls(
-            id=row["id"],
-            title=row["title"],
-            description=row["description"],
-            status=row["status"],
-            priority=row["priority"],
-            created_at=row["created_at"],
+            id=data["id"],
+            title=data["title"],
+            description=data["description"],
+            status=data["status"],
+            priority=data["priority"],
+            created_at=data["created_at"],
+            project_id=data.get("project_id"),
+            project_title=data.get("project_title"),
         )

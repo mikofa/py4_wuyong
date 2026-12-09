@@ -14,10 +14,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.db import (
     create_project,
     create_task,
+    delete_project,
     delete_task,
     get_project,
     get_task,
     init_db,
+    list_project_tasks,
     list_projects,
     list_tasks,
     update_task,
@@ -150,14 +152,14 @@ def task_list(request: Request, status: str | None = None) -> HTMLResponse:
 
 # /tasks/new must stay above /tasks/{task_id}, otherwise "new" is read as an id.
 @app.get("/tasks/new", response_class=HTMLResponse)
-def task_new(request: Request) -> HTMLResponse:
-    """An empty form for a new task."""
+def task_new(request: Request, project_id: int | None = None) -> HTMLResponse:
+    """An empty form for a new task, optionally already inside a project."""
     values = {
         "title": "",
         "description": "",
         "status": "todo",
         "priority": "medium",
-        "project_id": None,
+        "project_id": project_id,
     }
     return _task_form(request, values, [], None)
 
@@ -256,4 +258,26 @@ def project_create(
     if errors:
         return _project_page(request, values, errors, status_code=422)
     create_project(**values)
+    return RedirectResponse(url="/projects", status_code=303)
+
+
+@app.get("/projects/{project_id}", response_class=HTMLResponse)
+def project_detail(request: Request, project_id: int) -> HTMLResponse:
+    """One project with the tasks that belong to it."""
+    project = get_project(project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return templates.TemplateResponse(
+        request,
+        "project_detail.html",
+        _context(request, project=project, tasks=list_project_tasks(project_id)),
+    )
+
+
+@app.post("/projects/{project_id}/delete")
+def project_delete(project_id: int) -> Response:
+    """Delete the project; its tasks go with it."""
+    if get_project(project_id) is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    delete_project(project_id)
     return RedirectResponse(url="/projects", status_code=303)

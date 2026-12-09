@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.title }} &middot; Task tracker{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="/projects">&larr; All projects</a></p>
+
+  <div class="page-head">
+    <h1 class="page-title">
+      {{ project.title }}
+      <span class="count">{{ project.task_count }} {% if project.task_count == 1 %}task{% else %}tasks{% endif %}</span>
+    </h1>
+    <a class="btn primary" href="/tasks/new?project_id={{ project.id }}">Add task</a>
+  </div>
+
+  {% if project.description %}
+    <p class="project-text">{{ project.description }}</p>
+  {% endif %}
+
+  {% if tasks %}
+    <ul class="tasks">
+      {% for task in tasks %}
+        <li class="task">
+          <span class="badge status-{{ task.status }}">{{ status_labels[task.status] }}</span>
+          <span class="task-title"><a href="/tasks/{{ task.id }}">{{ task.title }}</a></span>
+          <span class="badge prio-{{ task.priority }}">{{ priority_labels[task.priority] }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">This project has no tasks yet.</p>
+  {% endif %}
+
+  <form class="danger-zone" method="post" action="/projects/{{ project.id }}/delete"
+        onsubmit="return confirm('Delete this project and all of its tasks?');">
+    <p class="muted-text">
+      Deleting the project also deletes the tasks inside it. This cannot be undone.
+    </p>
+    <button type="submit" class="btn danger">Delete project</button>
+  </form>
+{% endblock %}

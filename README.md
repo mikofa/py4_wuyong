@@ -21,8 +21,11 @@
 - Two related tables: `projects` and `tasks` with a one-to-many relation, so a
   task may belong to one project, and the project list counts the tasks of each
   project
+- Deleting a project deletes its tasks with it: foreign keys are switched on for
+  every connection (`PRAGMA foreign_keys = ON`) and the reference uses
+  `ON DELETE CASCADE`, so no task is left pointing at a missing project
 - Pages to list tasks with a status filter (`/`, `/?status=todo`, ...), and
-  pages to list and create projects (`/projects`)
+  pages to list, view and delete projects (`/projects`)
 - Pages to create, view, edit and delete a task
 - Validation: the title is required; an unknown `status` or `priority` falls
   back to a default instead of breaking the page

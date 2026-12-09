@@ -71,9 +71,14 @@ def database_path() -> Path:
 
 
 def get_connection() -> sqlite3.Connection:
-    """Open a connection whose rows can be read by column name."""
+    """Open a connection whose rows can be read by column name.
+
+    SQLite ignores foreign keys unless they are switched on for the connection,
+    and the switch is off by default, so it is set here every time.
+    """
     conn = sqlite3.connect(database_path())
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
@@ -233,3 +238,40 @@ def create_project(title: str, description: str) -> int:
         return int(cursor.lastrowid)
     finally:
         conn.close()
+
+
+def delete_project(project_id: int) -> None:
+    """Remove a project; its tasks go with it, because of ON DELETE CASCADE."""
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def list_project_tasks(project_id: int) -> list[Task]:
+    """The tasks that belong to one project, the newest first."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            TASK_SELECT + " WHERE t.project_id = ? ORDER BY t.created_at DESC, t.id DESC",
+            (project_id,),
+        ).fetchall()
+    finally:
+        conn.close()
+    return [Task.from_row(row) for row in rows]
+
+
+def count_orphan_tasks() -> int:
+    """Tasks that point at a project which no longer exists; must stay zero."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT COUNT(*) FROM tasks"
+            " WHERE project_id IS NOT NULL"
+            " AND project_id NOT IN (SELECT id FROM projects)"
+        ).fetchone()
+    finally:
+        conn.close()
+    return int(row[0])

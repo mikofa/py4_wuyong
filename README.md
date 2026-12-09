@@ -16,10 +16,13 @@
   `app/db.py` (SQLite access), `app/models.py` (the `Task` structure)
 - Jinja2 templates with a shared `app/templates/base.html` layout and one
   stylesheet in `app/static/`
-- SQLite storage: the table is created on startup, and demo records are added
-  only when the table is empty, so the database always rebuilds itself
-- Task list with a status filter: `/`, `/?status=todo`, `/?status=in_progress`,
-  `/?status=done`
+- SQLite storage: the tables are created on startup, and demo records are added
+  only when a table is empty, so the database always rebuilds itself
+- Two related tables: `projects` and `tasks` with a one-to-many relation, so a
+  task may belong to one project, and the project list counts the tasks of each
+  project
+- Pages to list tasks with a status filter (`/`, `/?status=todo`, ...), and
+  pages to list and create projects (`/projects`)
 - Pages to create, view, edit and delete a task
 - Validation: the title is required; an unknown `status` or `priority` falls
   back to a default instead of breaking the page

@@ -17,6 +17,9 @@
         <li class="task">
           <span class="badge status-{{ task.status }}">{{ status_labels[task.status] }}</span>
           <span class="task-title"><a href="/tasks/{{ task.id }}">{{ task.title }}</a></span>
+          {% if task.project_title %}
+            <a class="project-tag" href="/projects">{{ task.project_title }}</a>
+          {% endif %}
           <span class="badge prio-{{ task.priority }}">{{ priority_labels[task.priority] }}</span>
         </li>
       {% endfor %}

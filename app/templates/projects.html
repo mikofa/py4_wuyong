@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Projects &middot; Task tracker{% endblock %}
+
+{% block content %}
+  <h1 class="page-title">Projects <span class="count">{{ projects|length }}</span></h1>
+
+  {% if errors %}
+    <ul class="errors">
+      {% for error in errors %}
+        <li>{{ error }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <section class="card">
+    <form class="form form-inline" method="post" action="/projects">
+      <div class="row">
+        <label>
+          <span>Title</span>
+          <input type="text" name="title" value="{{ values.title }}" placeholder="New project">
+        </label>
+        <label>
+          <span>Description</span>
+          <input type="text" name="description" value="{{ values.description }}" placeholder="Optional">
+        </label>
+        <button type="submit" class="btn primary">Add project</button>
+      </div>
+    </form>
+  </section>
+
+  {% if projects %}
+    <ul class="projects">
+      {% for project in projects %}
+        <li class="card project">
+          <div class="project-head">
+            <h2 class="project-title">{{ project.title }}</h2>
+            <span class="count">{{ project.task_count }} {% if project.task_count == 1 %}task{% else %}tasks{% endif %}</span>
+          </div>
+          {% if project.description %}
+            <p class="project-text">{{ project.description }}</p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">No projects yet. Add the first one above.</p>
+  {% endif %}
+{% endblock %}

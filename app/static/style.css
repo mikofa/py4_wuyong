@@ -390,3 +390,84 @@ body {
   margin: 0 auto 20px;
   color: var(--muted);
 }
+
+/* ---------- projects and the project tag (Day 6) ---------- */
+
+.mainnav {
+  display: flex;
+  gap: 4px;
+}
+
+.mainnav a {
+  padding: 5px 10px;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.mainnav a:hover {
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.mainnav a.is-active {
+  color: var(--accent);
+  background: #eaf1f8;
+}
+
+.project-tag {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  color: var(--accent);
+  background: #eaf1f8;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.project-tag:hover {
+  background: #dbe8f4;
+}
+
+/* ---------- project list ---------- */
+
+.projects {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.project-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.project-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.project-text {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.form-inline .row {
+  align-items: flex-end;
+}
+
+.form-inline label {
+  margin-bottom: 0;
+}
+
+.form-inline .btn {
+  flex: none;
+}

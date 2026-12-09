@@ -9,8 +9,15 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/">Task tracker</a>
+
+    <nav class="mainnav">
+      <a href="/" class="{% if request.url.path == '/' %}is-active{% endif %}">Tasks</a>
+      <a href="/projects" class="{% if request.url.path.startswith('/projects') %}is-active{% endif %}">Projects</a>
+    </nav>
+
     <nav class="filters">
-      <a href="/" class="{% if active_status is none %}is-active{% endif %}">All</a>
+      <a href="/{% if active_status %}?status={{ active_status }}{% endif %}"
+         class="{% if active_status is none %}is-active{% endif %}">All</a>
       {% for status in statuses %}
         <a href="/?status={{ status }}"
            class="{% if active_status == status %}is-active{% endif %}">{{ status_labels[status] }}</a>

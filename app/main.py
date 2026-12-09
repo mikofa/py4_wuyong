@@ -12,10 +12,13 @@ from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db import (
+    create_project,
     create_task,
     delete_task,
+    get_project,
     get_task,
     init_db,
+    list_projects,
     list_tasks,
     update_task,
 )
@@ -36,7 +39,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="Task tracker",
     description="Lab #4 of the course Python in Industrial Environment",
-    version="0.4.0",
+    version="0.5.0",
     lifespan=lifespan,
 )
 
@@ -56,25 +59,44 @@ def _context(request: Request, **extra: object) -> dict[str, object]:
     return context
 
 
+def _parse_project_id(raw: str) -> int | None:
+    """Turn the value of the project select into an id; "" means no project."""
+    raw = raw.strip()
+    if not raw:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        return None
+
+
 def _clean_form(
-    title: str, description: str, status: str, priority: str
-) -> tuple[dict[str, str], list[str]]:
-    """Validate the form: the title is required, the enums fall back to a default."""
-    values = {
+    title: str,
+    description: str,
+    status: str,
+    priority: str,
+    project_id: str,
+) -> tuple[dict[str, object], list[str]]:
+    """Validate the task form: the title is required, the enums fall back."""
+    chosen_project = _parse_project_id(project_id)
+    values: dict[str, object] = {
         "title": title.strip(),
         "description": description.strip(),
         "status": status if status in STATUSES else "todo",
         "priority": priority if priority in PRIORITIES else "medium",
+        "project_id": chosen_project,
     }
     errors = []
     if not values["title"]:
         errors.append("The title must not be empty.")
+    if chosen_project is not None and get_project(chosen_project) is None:
+        errors.append("The selected project does not exist.")
     return values, errors
 
 
 def _task_form(
     request: Request,
-    values: dict[str, str],
+    values: dict[str, object],
     errors: list[str],
     task_id: int | None,
     status_code: int = 200,
@@ -82,7 +104,27 @@ def _task_form(
     return templates.TemplateResponse(
         request,
         "task_form.html",
-        _context(request, values=values, errors=errors, task_id=task_id),
+        _context(
+            request,
+            values=values,
+            errors=errors,
+            task_id=task_id,
+            projects=list_projects(),
+        ),
+        status_code=status_code,
+    )
+
+
+def _project_page(
+    request: Request,
+    values: dict[str, str],
+    errors: list[str],
+    status_code: int = 200,
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "projects.html",
+        _context(request, projects=list_projects(), values=values, errors=errors),
         status_code=status_code,
     )
 
@@ -110,7 +152,13 @@ def task_list(request: Request, status: str | None = None) -> HTMLResponse:
 @app.get("/tasks/new", response_class=HTMLResponse)
 def task_new(request: Request) -> HTMLResponse:
     """An empty form for a new task."""
-    values = {"title": "", "description": "", "status": "todo", "priority": "medium"}
+    values = {
+        "title": "",
+        "description": "",
+        "status": "todo",
+        "priority": "medium",
+        "project_id": None,
+    }
     return _task_form(request, values, [], None)
 
 
@@ -121,13 +169,14 @@ def task_create(
     description: Annotated[str, Form()] = "",
     status: Annotated[str, Form()] = "todo",
     priority: Annotated[str, Form()] = "medium",
+    project_id: Annotated[str, Form()] = "",
 ) -> Response:
     """Store a new task and open its page."""
-    values, errors = _clean_form(title, description, status, priority)
+    values, errors = _clean_form(title, description, status, priority, project_id)
     if errors:
         return _task_form(request, values, errors, None, status_code=422)
-    task_id = create_task(**values)
-    return RedirectResponse(url=f"/tasks/{task_id}", status_code=303)
+    task = create_task(**values)  # type: ignore[arg-type]
+    return RedirectResponse(url=f"/tasks/{task}", status_code=303)
 
 
 @app.get("/tasks/{task_id}/edit", response_class=HTMLResponse)
@@ -141,6 +190,7 @@ def task_edit_form(request: Request, task_id: int) -> HTMLResponse:
         "description": task.description,
         "status": task.status,
         "priority": task.priority,
+        "project_id": task.project_id,
     }
     return _task_form(request, values, [], task_id)
 
@@ -153,14 +203,15 @@ def task_edit(
     description: Annotated[str, Form()] = "",
     status: Annotated[str, Form()] = "todo",
     priority: Annotated[str, Form()] = "medium",
+    project_id: Annotated[str, Form()] = "",
 ) -> Response:
     """Save the edited task and go back to its page."""
     if get_task(task_id) is None:
         raise HTTPException(status_code=404, detail="Task not found")
-    values, errors = _clean_form(title, description, status, priority)
+    values, errors = _clean_form(title, description, status, priority, project_id)
     if errors:
         return _task_form(request, values, errors, task_id, status_code=422)
-    update_task(task_id, **values)
+    update_task(task_id, **values)  # type: ignore[arg-type]
     return RedirectResponse(url=f"/tasks/{task_id}", status_code=303)
 
 
@@ -182,3 +233,27 @@ def task_detail(request: Request, task_id: int) -> HTMLResponse:
     return templates.TemplateResponse(
         request, "task_detail.html", _context(request, task=task)
     )
+
+
+@app.get("/projects", response_class=HTMLResponse)
+def project_list(request: Request) -> HTMLResponse:
+    """The projects and the form that creates a new one."""
+    values = {"title": "", "description": ""}
+    return _project_page(request, values, [])
+
+
+@app.post("/projects")
+def project_create(
+    request: Request,
+    title: Annotated[str, Form()] = "",
+    description: Annotated[str, Form()] = "",
+) -> Response:
+    """Store a new project and go back to the list."""
+    values = {"title": title.strip(), "description": description.strip()}
+    errors = []
+    if not values["title"]:
+        errors.append("The title must not be empty.")
+    if errors:
+        return _project_page(request, values, errors, status_code=422)
+    create_project(**values)
+    return RedirectResponse(url="/projects", status_code=303)

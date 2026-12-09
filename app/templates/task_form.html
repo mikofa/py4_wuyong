@@ -43,6 +43,16 @@
           {% endfor %}
         </select>
       </label>
+
+      <label>
+        <span>Project</span>
+        <select name="project_id">
+          <option value=""{% if not values.project_id %} selected{% endif %}>No project</option>
+          {% for project in projects %}
+            <option value="{{ project.id }}"{% if values.project_id == project.id %} selected{% endif %}>{{ project.title }}</option>
+          {% endfor %}
+        </select>
+      </label>
     </div>
 
     <div class="row actions">

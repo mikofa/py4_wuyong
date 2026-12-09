@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found &middot; Task tracker{% endblock %}
+
+{% block content %}
+  <section class="card notfound">
+    <p class="notfound-code">404</p>
+    <h1 class="page-title">This page does not exist</h1>
+    <p class="muted-text">
+      The task you asked for may have been deleted, or the address contains a typo.
+    </p>
+    <div class="row actions">
+      <a class="btn primary" href="/">Back to the task list</a>
+    </div>
+  </section>
+{% endblock %}

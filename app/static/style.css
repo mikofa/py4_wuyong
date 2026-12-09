@@ -333,3 +333,60 @@ body {
   font-size: 0.82rem;
   color: var(--muted);
 }
+
+/* ---------- empty state and 404 (Day 5) ---------- */
+
+.empty-state {
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.empty-emoji {
+  margin: 0 0 8px;
+  font-size: 1.6rem;
+  color: var(--line);
+}
+
+.empty-title {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.empty-body {
+  max-width: 420px;
+  margin: 0 auto 20px;
+  color: var(--muted);
+}
+
+.empty-state .actions {
+  justify-content: center;
+  margin-top: 0;
+}
+
+.notfound {
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.notfound-code {
+  margin: 0;
+  font-size: 3.4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--line);
+}
+
+.notfound .page-title {
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.notfound .actions {
+  justify-content: center;
+}
+
+.muted-text {
+  max-width: 440px;
+  margin: 0 auto 20px;
+  color: var(--muted);
+}

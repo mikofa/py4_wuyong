@@ -9,6 +9,7 @@ from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db import (
     create_task,
@@ -83,6 +84,14 @@ def _task_form(
         "task_form.html",
         _context(request, values=values, errors=errors, task_id=task_id),
         status_code=status_code,
+    )
+
+
+@app.exception_handler(404)
+async def not_found_page(request: Request, _exc: StarletteHTTPException) -> Response:
+    """Our own page instead of the default JSON body of a 404."""
+    return templates.TemplateResponse(
+        request, "404.html", _context(request), status_code=404
     )
 
 

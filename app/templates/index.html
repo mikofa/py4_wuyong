@@ -22,6 +22,22 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="empty">No tasks here yet.</p>
+    <section class="card empty-state">
+      <p class="empty-emoji">&mdash;</p>
+      <h2 class="empty-title">
+        {% if active_status %}Nothing with this status{% else %}No tasks yet{% endif %}
+      </h2>
+      <p class="empty-body">
+        {% if active_status %}
+          This column is empty. Look at all tasks or pick another status.
+        {% else %}
+          The list is empty. Create the first task to get started.
+        {% endif %}
+      </p>
+      <div class="row actions">
+        {% if active_status %}<a class="btn" href="/">Show all tasks</a>{% endif %}
+        <a class="btn primary" href="/tasks/new">New task</a>
+      </div>
+    </section>
   {% endif %}
 {% endblock %}

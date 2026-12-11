@@ -6,8 +6,8 @@
 **Group:** MiKN  
 **Instructor:** Kiryl Atrokhau  
 **Topic:** Task tracker  
-**Level:** satisfactory  
-**Application:** not deployed yet  
+**Level:** good  
+**Application:** https://py4-wuyong.onrender.com  
 **Repository:** https://github.com/mikofa/py4_wuyong
 
 ## What is implemented
@@ -91,6 +91,21 @@ server, delete `tasks.db` and start it again.
 
 ## Deployment
 
-Not deployed yet. The service will be published on a free hosting plan at the
-"good" level, and this section will then list the address, the hosting, the
-build and start commands and the known limitations.
+- Hosting: [Render](https://render.com), **Free** instance, no card required
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Python version: `3.12`, pinned in `.python-version`. Render's own default is
+  newer, and the pinned dependencies may not have wheels for it yet.
+- Environment variables: none required
+- Application address: https://py4-wuyong.onrender.com
+
+Known limitations of the free instance:
+
+- The service sleeps after 15 minutes without requests. The first request
+  afterwards takes about a minute while it starts again.
+- The filesystem is ephemeral. The SQLite file is lost on every restart, spin
+  down and deploy. The application creates the tables and the five demo tasks
+  on startup, so the service always comes back with the demo data, but records
+  added through the site do not survive a restart.
+- Render may restart a free service at any time. Free instances are not meant
+  for production use.

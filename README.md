@@ -7,7 +7,7 @@
 **Instructor:** Kiryl Atrokhau  
 **Topic:** Task tracker  
 **Level:** good  
-**Application:** https://py4-wuyong.onrender.com  
+**Application:** https://py4-wuyong-1.onrender.com  
 **Repository:** https://github.com/mikofa/py4_wuyong
 
 ## What is implemented
@@ -97,7 +97,7 @@ server, delete `tasks.db` and start it again.
 - Python version: `3.12`, pinned in `.python-version`. Render's own default is
   newer, and the pinned dependencies may not have wheels for it yet.
 - Environment variables: none required
-- Application address: https://py4-wuyong.onrender.com
+- Application address: https://py4-wuyong-1.onrender.com
 
 Known limitations of the free instance:
 

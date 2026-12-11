@@ -30,7 +30,31 @@
 - Validation: the title is required; an unknown `status` or `priority` falls
   back to a default instead of breaking the page
 - A friendly 404 page instead of the default JSON error body
-- OpenAPI documentation at `/docs`
+- A JSON API under `/api` with `GET`, `POST`, `PUT`, `PATCH` and `DELETE`, a
+  `201` with a `Location` header, `204` for deletes, and `404` / `422` errors
+  returned as JSON
+
+## JSON API
+
+The same data is available under `/api`. The interactive documentation opens at
+`/docs`, and every request can be executed from that page.
+
+| Method | Address | What it does |
+| --- | --- | --- |
+| GET | `/api/tasks` | all tasks; `?status=todo` and `?project_id=1` narrow the list |
+| POST | `/api/tasks` | create a task, answers `201` with a `Location` header |
+| GET | `/api/tasks/{id}` | one task, `404` when the id is unknown |
+| PUT | `/api/tasks/{id}` | replace the whole task |
+| PATCH | `/api/tasks/{id}` | change only the fields that the request sends |
+| DELETE | `/api/tasks/{id}` | answers `204`, `404` when the id is unknown |
+| GET | `/api/projects` | all projects together with their task count |
+| POST | `/api/projects` | create a project, answers `201` |
+| GET | `/api/projects/{id}` | one project, `404` when the id is unknown |
+| DELETE | `/api/projects/{id}` | answers `204`; the tasks inside are deleted too |
+
+Status codes: `200` for a successful read or update, `201` for a created
+record, `204` for a successful delete, `404` for an unknown id and `422` for a
+body that does not pass validation. Errors are JSON: `{"detail": "..."}`.
 
 ## Running on your computer
 

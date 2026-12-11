@@ -5,8 +5,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi import APIRouter, FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -24,7 +24,22 @@ from app.db import (
     list_tasks,
     update_task,
 )
-from app.models import PRIORITIES, PRIORITY_LABELS, STATUS_LABELS, STATUSES
+from app.models import (
+    PRIORITIES,
+    PRIORITY_LABELS,
+    STATUS_LABELS,
+    STATUSES,
+    Project,
+    Task,
+)
+from app.schemas import (
+    ProjectCreate,
+    ProjectOut,
+    TaskCreate,
+    TaskOut,
+    TaskPatch,
+    TaskReplace,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -132,8 +147,10 @@ def _project_page(
 
 
 @app.exception_handler(404)
-async def not_found_page(request: Request, _exc: StarletteHTTPException) -> Response:
-    """Our own page instead of the default JSON body of a 404."""
+async def not_found(request: Request, exc: StarletteHTTPException) -> Response:
+    """JSON for the API, our own page for the site."""
+    if request.url.path.startswith("/api"):
+        return JSONResponse({"detail": exc.detail}, status_code=404)
     return templates.TemplateResponse(
         request, "404.html", _context(request), status_code=404
     )
@@ -281,3 +298,124 @@ def project_delete(project_id: int) -> Response:
         raise HTTPException(status_code=404, detail="Project not found")
     delete_project(project_id)
     return RedirectResponse(url="/projects", status_code=303)
+
+# ---------------------------------------------------------------------------
+# JSON API: the same data for programs instead of people
+# ---------------------------------------------------------------------------
+
+api = APIRouter(prefix="/api", tags=["api"])
+
+
+def _task_or_404(task_id: int) -> Task:
+    """Return the task or stop the request with a 404."""
+    task = get_task(task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return task
+
+
+def _project_or_404(project_id: int) -> Project:
+    """Return the project or stop the request with a 404."""
+    project = get_project(project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return project
+
+
+def _checked_project(project_id: int | None) -> None:
+    """A task may only point at a project that exists."""
+    if project_id is not None and get_project(project_id) is None:
+        raise HTTPException(status_code=422, detail="Project does not exist")
+
+
+@api.get("/tasks", response_model=list[TaskOut])
+def api_tasks(
+    status: str | None = None, project_id: int | None = None
+) -> list[Task]:
+    """All tasks, optionally filtered by status or by project."""
+    return list_tasks(status, project_id)
+
+
+@api.post("/tasks", response_model=TaskOut, status_code=201)
+def api_task_create(payload: TaskCreate, response: Response) -> Task:
+    """Create a task and announce its address in the Location header."""
+    _checked_project(payload.project_id)
+    task_id = create_task(**payload.model_dump())
+    response.headers["Location"] = f"/api/tasks/{task_id}"
+    return _task_or_404(task_id)
+
+
+@api.get("/tasks/{task_id}", response_model=TaskOut)
+def api_task_get(task_id: int) -> Task:
+    """One task, 404 when the id is unknown."""
+    return _task_or_404(task_id)
+
+
+@api.put("/tasks/{task_id}", response_model=TaskOut)
+def api_task_replace(task_id: int, payload: TaskReplace) -> Task:
+    """Replace the whole task; fields that are not sent get their default."""
+    _task_or_404(task_id)
+    _checked_project(payload.project_id)
+    update_task(task_id, **payload.model_dump())
+    return _task_or_404(task_id)
+
+
+@api.patch("/tasks/{task_id}", response_model=TaskOut)
+def api_task_patch(task_id: int, payload: TaskPatch) -> Task:
+    """Change only the fields that the request actually sends."""
+    task = _task_or_404(task_id)
+    changes = {
+        field: value
+        for field, value in payload.model_dump(exclude_unset=True).items()
+        if field == "project_id" or value is not None
+    }
+    _checked_project(changes.get("project_id"))
+    values = {
+        "title": task.title,
+        "description": task.description,
+        "status": task.status,
+        "priority": task.priority,
+        "project_id": task.project_id,
+    }
+    values.update(changes)
+    update_task(task_id, **values)
+    return _task_or_404(task_id)
+
+
+@api.delete("/tasks/{task_id}", status_code=204)
+def api_task_delete(task_id: int) -> Response:
+    """Delete a task: 204 when it worked, 404 when it never existed."""
+    _task_or_404(task_id)
+    delete_task(task_id)
+    return Response(status_code=204)
+
+
+@api.get("/projects", response_model=list[ProjectOut])
+def api_projects() -> list[Project]:
+    """All projects with the number of tasks inside each of them."""
+    return list_projects()
+
+
+@api.post("/projects", response_model=ProjectOut, status_code=201)
+def api_project_create(payload: ProjectCreate, response: Response) -> Project:
+    """Create a project and announce its address in the Location header."""
+    project_id = create_project(**payload.model_dump())
+    response.headers["Location"] = f"/api/projects/{project_id}"
+    return _project_or_404(project_id)
+
+
+@api.get("/projects/{project_id}", response_model=ProjectOut)
+def api_project_get(project_id: int) -> Project:
+    """One project, 404 when the id is unknown."""
+    return _project_or_404(project_id)
+
+
+@api.delete("/projects/{project_id}", status_code=204)
+def api_project_delete(project_id: int) -> Response:
+    """Delete a project and, through the cascade, the tasks inside it."""
+    _project_or_404(project_id)
+    delete_project(project_id)
+    return Response(status_code=204)
+
+
+app.include_router(api)

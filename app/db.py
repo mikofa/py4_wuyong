@@ -121,13 +121,21 @@ def seed_tasks(conn: sqlite3.Connection) -> None:
     )
 
 
-def list_tasks(status: str | None = None) -> list[Task]:
-    """All tasks, the newest first; one status only when it is given."""
+def list_tasks(
+    status: str | None = None, project_id: int | None = None
+) -> list[Task]:
+    """All tasks, the newest first, narrowed down by the given filters."""
     query = TASK_SELECT
-    params: list[str] = []
+    clauses: list[str] = []
+    params: list[object] = []
     if status:
-        query += " WHERE t.status = ?"
+        clauses.append("t.status = ?")
         params.append(status)
+    if project_id is not None:
+        clauses.append("t.project_id = ?")
+        params.append(project_id)
+    if clauses:
+        query += " WHERE " + " AND ".join(clauses)
     query += " ORDER BY t.created_at DESC, t.id DESC"
 
     conn = get_connection()

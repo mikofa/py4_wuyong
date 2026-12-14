@@ -23,6 +23,13 @@
            class="{% if active_status == status %}is-active{% endif %}">{{ status_labels[status] }}</a>
       {% endfor %}
     </nav>
+
+    {% if request.session.get("username") %}
+      <form class="userbox" method="post" action="/logout">
+        <span class="who">{{ request.session.get("username") }}</span>
+        <button type="submit" class="btn tiny">Sign out</button>
+      </form>
+    {% endif %}
   </header>
 
   <main class="wrap">

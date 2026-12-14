@@ -10,14 +10,18 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.sessions import SessionMiddleware
 
+from app.auth import hash_password, session_secret, verify_password
 from app.db import (
     create_project,
     create_task,
+    create_user,
     delete_project,
     delete_task,
     get_project,
     get_task,
+    get_user_by_username,
     init_db,
     list_project_tasks,
     list_projects,
@@ -61,6 +65,26 @@ app = FastAPI(
 )
 
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+PUBLIC_PATHS = {"/login", "/register", "/docs", "/redoc", "/openapi.json"}
+
+
+# The middleware added last ends up on the outside, so the session middleware is
+# added after this check: by then request.session is already filled in.
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    """Every page needs a session; the API answers 401 instead of redirecting."""
+    path = request.url.path
+    if path in PUBLIC_PATHS or path.startswith("/static"):
+        return await call_next(request)
+    if request.session.get("user_id") is None:
+        if path.startswith("/api"):
+            return JSONResponse({"detail": "Not authenticated"}, status_code=401)
+        return RedirectResponse(url="/login", status_code=303)
+    return await call_next(request)
+
+
+app.add_middleware(SessionMiddleware, secret_key=session_secret())
 
 
 def _context(request: Request, **extra: object) -> dict[str, object]:
@@ -298,6 +322,81 @@ def project_delete(project_id: int) -> Response:
         raise HTTPException(status_code=404, detail="Project not found")
     delete_project(project_id)
     return RedirectResponse(url="/projects", status_code=303)
+
+def _credentials_page(
+    request: Request,
+    template: str,
+    username: str,
+    error: str | None,
+    status_code: int = 200,
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        template,
+        _context(request, username=username, error=error),
+        status_code=status_code,
+    )
+
+
+@app.get("/register", response_class=HTMLResponse)
+def register_form(request: Request) -> HTMLResponse:
+    """The form of a new account."""
+    return _credentials_page(request, "register.html", "", None)
+
+
+@app.post("/register")
+def register(
+    request: Request,
+    username: Annotated[str, Form()] = "",
+    password: Annotated[str, Form()] = "",
+) -> Response:
+    """Create an account; the name has to be free and the password non-empty."""
+    username = username.strip()
+    error = None
+    if not username:
+        error = "The name must not be empty."
+    elif len(username) < 3:
+        error = "The name must be at least 3 characters long."
+    elif not password:
+        error = "The password must not be empty."
+    elif get_user_by_username(username) is not None:
+        error = "This name is already taken."
+    if error is not None:
+        return _credentials_page(request, "register.html", username, error, 422)
+    create_user(username, hash_password(password))
+    return RedirectResponse(url="/login", status_code=303)
+
+
+@app.get("/login", response_class=HTMLResponse)
+def login_form(request: Request) -> HTMLResponse:
+    """The sign-in form."""
+    return _credentials_page(request, "login.html", "", None)
+
+
+@app.post("/login")
+def login(
+    request: Request,
+    username: Annotated[str, Form()] = "",
+    password: Annotated[str, Form()] = "",
+) -> Response:
+    """Check the password and keep the user in the signed session cookie."""
+    username = username.strip()
+    user = get_user_by_username(username)
+    if user is None or not verify_password(password, user.password_hash):
+        return _credentials_page(
+            request, "login.html", username, "Wrong name or password.", 401
+        )
+    request.session["user_id"] = user.id
+    request.session["username"] = user.username
+    return RedirectResponse(url="/", status_code=303)
+
+
+@app.post("/logout")
+def logout(request: Request) -> Response:
+    """Forget the session and show the sign-in form again."""
+    request.session.clear()
+    return RedirectResponse(url="/login", status_code=303)
+
 
 # ---------------------------------------------------------------------------
 # JSON API: the same data for programs instead of people

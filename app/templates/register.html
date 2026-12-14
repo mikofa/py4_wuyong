@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Create an account &middot; Task tracker{% endblock %}
+
+{% block content %}
+  <h1 class="page-title">Create an account</h1>
+
+  {% if error %}
+    <ul class="errors">
+      <li>{{ error }}</li>
+    </ul>
+  {% endif %}
+
+  <form class="card form narrow" method="post" action="/register">
+    <label>
+      <span>Name</span>
+      <input type="text" name="username" value="{{ username }}" autofocus>
+    </label>
+
+    <label>
+      <span>Password</span>
+      <input type="password" name="password">
+    </label>
+
+    <div class="row actions">
+      <button type="submit" class="btn primary">Create the account</button>
+      <a class="btn" href="/login">I already have one</a>
+    </div>
+  </form>
+
+  <p class="hint">The password is stored only as a hash, never as it was typed.</p>
+{% endblock %}

@@ -33,6 +33,9 @@
 - A JSON API under `/api` with `GET`, `POST`, `PUT`, `PATCH` and `DELETE`, a
   `201` with a `Location` header, `204` for deletes, and `404` / `422` errors
   returned as JSON
+- Accounts: registration, sign in and sign out. The password is stored only as
+  a salted PBKDF2 hash (`app/auth.py`), never as it was typed
+- Every page needs a session; without one the login page opens instead
 
 ## JSON API
 
@@ -55,6 +58,11 @@ The same data is available under `/api`. The interactive documentation opens at
 Status codes: `200` for a successful read or update, `201` for a created
 record, `204` for a successful delete, `404` for an unknown id and `422` for a
 body that does not pass validation. Errors are JSON: `{"detail": "..."}`.
+
+Authentication: the API shares the session cookie with the site, so there is
+no second token to manage. Sign in at `/login` in the browser and then use
+`/docs` or `/api/...` from the same browser; without a valid session every
+`/api` address answers `401` with `{"detail": "Not authenticated"}`.
 
 ## Running on your computer
 
@@ -79,6 +87,20 @@ Open <http://127.0.0.1:8000>. The database file `tasks.db` is created on the
 first start and five demo tasks are added; the file is listed in `.gitignore`
 and is not part of the repository. To start from an empty database, stop the
 server, delete `tasks.db` and start it again.
+
+Sign in with the demo account **demo / demo123** (it holds demo data only), or
+create your own account at `/register`.
+
+The session cookie is signed with `SECRET_KEY`. When the variable is not set, a
+random key is generated for the running process, so nothing secret is stored in
+the repository; sessions then end when the process restarts. To keep sessions
+across restarts, set the variable:
+
+```powershell
+$env:SECRET_KEY = "a long random string"
+```
+
+On the hosted service it is set in the Render dashboard (see Deployment).
 
 `pip install -r requirements.txt` installs:
 

@@ -494,3 +494,47 @@ body {
   margin: 0 0 12px;
   font-size: 0.88rem;
 }
+
+/* ---------- accounts: sign in, sign up, user box (Day 11) ---------- */
+
+.form.narrow {
+  max-width: 420px;
+}
+
+.hint {
+  max-width: 420px;
+  margin: 14px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.hint code,
+.userbox code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg);
+  font-size: 0.85em;
+}
+
+.userbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.who {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.btn.tiny {
+  padding: 5px 10px;
+  font-size: 0.8rem;
+}
+
+.credentials {
+  max-width: 420px;
+  margin: 0;
+}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in &middot; Task tracker{% endblock %}
+
+{% block content %}
+  <h1 class="page-title">Sign in</h1>
+
+  {% if error %}
+    <ul class="errors">
+      <li>{{ error }}</li>
+    </ul>
+  {% endif %}
+
+  <form class="card form narrow" method="post" action="/login">
+    <label>
+      <span>Name</span>
+      <input type="text" name="username" value="{{ username }}" autofocus>
+    </label>
+
+    <label>
+      <span>Password</span>
+      <input type="password" name="password">
+    </label>
+
+    <div class="row actions">
+      <button type="submit" class="btn primary">Sign in</button>
+      <a class="btn" href="/register">Create an account</a>
+    </div>
+  </form>
+
+  <p class="hint">
+    Demo account: <code>demo</code> / <code>demo123</code>. It only holds demo data.
+  </p>
+{% endblock %}

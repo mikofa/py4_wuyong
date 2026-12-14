@@ -4,11 +4,19 @@ import os
 import sqlite3
 from pathlib import Path
 
-from app.models import Project, Task
+from app.auth import hash_password
+from app.models import Project, Task, User
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT    NOT NULL UNIQUE,
+    password_hash TEXT    NOT NULL,
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS projects (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     title       TEXT    NOT NULL,
@@ -64,6 +72,10 @@ DEMO_TASKS = [
 ]
 
 
+# The demo account, documented in README.md. It holds demo data only.
+DEMO_USER = ("demo", "demo123")
+
+
 def database_path() -> Path:
     """Path of the SQLite file; DB_PATH keeps the tests away from this one."""
     raw = os.environ.get("DB_PATH")
@@ -87,6 +99,8 @@ def init_db() -> None:
     conn = get_connection()
     try:
         conn.executescript(SCHEMA)
+        if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
+            seed_user(conn)
         if conn.execute("SELECT COUNT(*) FROM projects").fetchone()[0] == 0:
             seed_projects(conn)
         if conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0] == 0:
@@ -94,6 +108,15 @@ def init_db() -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+def seed_user(conn: sqlite3.Connection) -> None:
+    """Create the demo account that owns the demo data."""
+    username, password = DEMO_USER
+    conn.execute(
+        "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+        (username, hash_password(password)),
+    )
 
 
 def seed_projects(conn: sqlite3.Connection) -> None:
@@ -283,3 +306,39 @@ def count_orphan_tasks() -> int:
     finally:
         conn.close()
     return int(row[0])
+
+
+def create_user(username: str, password_hash: str) -> int:
+    """Insert an account and return the id the database gave it."""
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+            (username, password_hash),
+        )
+        conn.commit()
+        return int(cursor.lastrowid)
+    finally:
+        conn.close()
+
+
+def get_user(user_id: int) -> User | None:
+    """One account by its id, or None when there is no such row."""
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    finally:
+        conn.close()
+    return User.from_row(row) if row is not None else None
+
+
+def get_user_by_username(username: str) -> User | None:
+    """One account by its name, used by the login and the registration form."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT * FROM users WHERE username = ?", (username,)
+        ).fetchone()
+    finally:
+        conn.close()
+    return User.from_row(row) if row is not None else None

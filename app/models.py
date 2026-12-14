@@ -10,6 +10,27 @@ PRIORITY_LABELS = {"low": "Low", "medium": "Medium", "high": "High"}
 
 
 @dataclass
+class User:
+    """One account. The password hash is never shown on a page."""
+
+    id: int
+    username: str
+    password_hash: str
+    created_at: str
+
+    @classmethod
+    def from_row(cls, row) -> "User":
+        """Build a User from a sqlite3.Row returned by the database layer."""
+        data = dict(row)
+        return cls(
+            id=data["id"],
+            username=data["username"],
+            password_hash=data["password_hash"],
+            created_at=data["created_at"],
+        )
+
+
+@dataclass
 class Project:
     """One project; a task may belong to at most one of them."""
 

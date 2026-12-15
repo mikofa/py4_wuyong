@@ -538,3 +538,29 @@ body {
   max-width: 420px;
   margin: 0;
 }
+
+/* ---------- search bar ---------- */
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 16px;
+}
+
+.search input[type="text"] {
+  flex: 1 1 240px;
+  max-width: 420px;
+  padding: 9px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.search input[type="text"]:focus {
+  outline: 2px solid rgba(46, 91, 138, 0.35);
+  border-color: var(--accent);
+}

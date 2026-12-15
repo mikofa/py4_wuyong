@@ -117,9 +117,16 @@ def _context(request: Request, **extra: object) -> dict[str, object]:
         "status_labels": STATUS_LABELS,
         "priority_labels": PRIORITY_LABELS,
         "active_status": None,
+        "search": "",
     }
     context.update(extra)
     return context
+
+
+def _clean_query(raw: str | None) -> str | None:
+    """The search term without surrounding spaces; empty means no search."""
+    cleaned = (raw or "").strip()
+    return cleaned or None
 
 
 def _parse_project_id(raw: str) -> int | None:
@@ -209,16 +216,22 @@ async def not_found(request: Request, exc: StarletteHTTPException) -> Response:
 
 
 @app.get("/", response_class=HTMLResponse)
-def task_list(request: Request, status: str | None = None) -> HTMLResponse:
-    """The task list, narrowed down to one status when the query asks for it."""
+def task_list(
+    request: Request,
+    status: str | None = None,
+    q: str | None = None,
+) -> HTMLResponse:
+    """The task list, narrowed down by one status and by a search term."""
     active_status = status if status in STATUSES else None
+    active_query = _clean_query(q)
     return templates.TemplateResponse(
         request,
         "index.html",
         _context(
             request,
-            tasks=list_tasks(_owner(request), active_status),
+            tasks=list_tasks(_owner(request), active_status, query=active_query),
             active_status=active_status,
+            search=active_query or "",
         ),
     )
 
@@ -478,9 +491,10 @@ def api_tasks(
     owner_id: Owner,
     status: str | None = None,
     project_id: int | None = None,
+    q: str | None = None,
 ) -> list[Task]:
-    """The tasks of the caller, optionally filtered by status or by project."""
-    return list_tasks(owner_id, status, project_id)
+    """The tasks of the caller, filtered by status, project and search term."""
+    return list_tasks(owner_id, status, project_id, _clean_query(q))
 
 
 @api.post("/tasks", response_model=TaskOut, status_code=201)

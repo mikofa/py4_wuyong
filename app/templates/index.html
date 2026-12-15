@@ -5,11 +5,23 @@
 {% block content %}
   <div class="page-head">
     <h1 class="page-title">
-      {% if active_status %}{{ status_labels[active_status] }} tasks{% else %}All tasks{% endif %}
+      {% if search %}Results for &ldquo;{{ search }}&rdquo;
+      {% elif active_status %}{{ status_labels[active_status] }} tasks
+      {% else %}All tasks{% endif %}
       <span class="count">{{ tasks|length }}</span>
     </h1>
     <a class="btn primary" href="/tasks/new">New task</a>
   </div>
+
+  <form class="search" method="get" action="/">
+    {% if active_status %}<input type="hidden" name="status" value="{{ active_status }}">{% endif %}
+    <input type="text" name="q" value="{{ search }}"
+           placeholder="Search by title or description" aria-label="Search tasks">
+    <button type="submit" class="btn">Search</button>
+    {% if search %}
+      <a class="btn" href="/{% if active_status %}?status={{ active_status }}{% endif %}">Clear</a>
+    {% endif %}
+  </form>
 
   {% if tasks %}
     <ul class="tasks">
@@ -28,17 +40,27 @@
     <section class="card empty-state">
       <p class="empty-emoji">&mdash;</p>
       <h2 class="empty-title">
-        {% if active_status %}Nothing with this status{% else %}No tasks yet{% endif %}
+        {% if search %}No tasks match &ldquo;{{ search }}&rdquo;
+        {% elif active_status %}Nothing with this status
+        {% else %}No tasks yet{% endif %}
       </h2>
       <p class="empty-body">
-        {% if active_status %}
+        {% if search %}
+          Nothing in this list contains that text. Try another word, pick
+          another status, or clear the search.
+        {% elif active_status %}
           This column is empty. Look at all tasks or pick another status.
         {% else %}
           The list is empty. Create the first task to get started.
         {% endif %}
       </p>
       <div class="row actions">
-        {% if active_status %}<a class="btn" href="/">Show all tasks</a>{% endif %}
+        {% if search %}
+          <a class="btn" href="/{% if active_status %}?status={{ active_status }}{% endif %}">Clear search</a>
+        {% endif %}
+        {% if active_status %}
+          <a class="btn" href="/{% if search %}?q={{ search|urlencode }}{% endif %}">Show all tasks</a>
+        {% endif %}
         <a class="btn primary" href="/tasks/new">New task</a>
       </div>
     </section>

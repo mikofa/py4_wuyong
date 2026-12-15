@@ -147,12 +147,27 @@ def seed_tasks(conn: sqlite3.Connection, owner_id: int) -> None:
     )
 
 
+def _like_pattern(text: str) -> str:
+    """Build a LIKE pattern in which %, _ and the backslash itself are literal.
+
+    SQLite treats % and _ as wildcards inside LIKE, so they are escaped with a
+    backslash first and the query uses ESCAPE '\\'.
+    """
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
 def list_tasks(
     owner_id: int,
     status: str | None = None,
     project_id: int | None = None,
+    query: str | None = None,
 ) -> list[Task]:
-    """The tasks of one owner, the newest first, narrowed down by the filters."""
+    """The tasks of one owner, the newest first, narrowed down by the filters.
+
+    ``query`` matches the title or the description. LIKE is case-insensitive
+    for ASCII letters in SQLite, which is enough for the English demo data.
+    """
     clauses = ["t.owner_id = ?"]
     params: list[object] = [owner_id]
     if status:
@@ -161,12 +176,18 @@ def list_tasks(
     if project_id is not None:
         clauses.append("t.project_id = ?")
         params.append(project_id)
-    query = TASK_SELECT + " WHERE " + " AND ".join(clauses)
-    query += " ORDER BY t.created_at DESC, t.id DESC"
+    if query:
+        clauses.append(
+            "(t.title LIKE ? ESCAPE '\\' OR t.description LIKE ? ESCAPE '\\')"
+        )
+        pattern = _like_pattern(query)
+        params.extend([pattern, pattern])
+    query_sql = TASK_SELECT + " WHERE " + " AND ".join(clauses)
+    query_sql += " ORDER BY t.created_at DESC, t.id DESC"
 
     conn = get_connection()
     try:
-        rows = conn.execute(query, params).fetchall()
+        rows = conn.execute(query_sql, params).fetchall()
     finally:
         conn.close()
     return [Task.from_row(row) for row in rows]

@@ -26,6 +26,9 @@
   `ON DELETE CASCADE`, so no task is left pointing at a missing project
 - Pages to list tasks with a status filter (`/`, `/?status=todo`, ...), and
   pages to list, view and delete projects (`/projects`)
+- Search: the task list and `GET /api/tasks` accept `?q=`, which matches the
+  title or the description case-insensitively, can be combined with the status
+  and project filters, and treats `%` and `_` as plain characters
 - Pages to create, view, edit and delete a task
 - Validation: the title is required; an unknown `status` or `priority` falls
   back to a default instead of breaking the page
@@ -39,7 +42,7 @@
 - Each account sees and changes only its own projects and tasks. Every query is
   filtered by the owner, and another user's record answers `404`, exactly like a
   record that does not exist, so an id cannot be probed for
-- A pytest suite of 20 tests (`tests/`), run with `pytest` from the project root
+- A pytest suite of 28 tests (`tests/`), run with `pytest` from the project root
 
 ## JSON API
 
@@ -48,7 +51,7 @@ The same data is available under `/api`. The interactive documentation opens at
 
 | Method | Address | What it does |
 | --- | --- | --- |
-| GET | `/api/tasks` | all tasks; `?status=todo` and `?project_id=1` narrow the list |
+| GET | `/api/tasks` | all tasks; `?status=todo`, `?project_id=1` and `?q=readme` narrow the list |
 | POST | `/api/tasks` | create a task, answers `201` with a `Location` header |
 | GET | `/api/tasks/{id}` | one task, `404` when the id is unknown |
 | PUT | `/api/tasks/{id}` | replace the whole task |
@@ -126,11 +129,12 @@ Run the suite from the project root, inside the activated virtual environment:
 pytest
 ```
 
-20 tests, all passing. Every test gets its own empty database in a temporary
+28 tests, all passing. Every test gets its own empty database in a temporary
 directory: `tests/conftest.py` points `DB_PATH` there, so `pytest` never opens
 or changes the `tasks.db` of the project folder. The suite covers the four CRUD
 operations, the `404` and `422` answers, access without a session, another
-user's record, and registration with a name that is taken.
+user's record, registration with a name that is taken, and the search on the
+page and in the API.
 
 ## Deployment
 

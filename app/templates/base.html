@@ -16,10 +16,10 @@
     </nav>
 
     <nav class="filters">
-      <a href="/{% if active_status %}?status={{ active_status }}{% endif %}"
+      <a href="/{% if search %}?q={{ search|urlencode }}{% endif %}"
          class="{% if active_status is none %}is-active{% endif %}">All</a>
       {% for status in statuses %}
-        <a href="/?status={{ status }}"
+        <a href="/?status={{ status }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}"
            class="{% if active_status == status %}is-active{% endif %}">{{ status_labels[status] }}</a>
       {% endfor %}
     </nav>

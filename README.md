@@ -6,7 +6,7 @@
 **Group:** MiKN  
 **Instructor:** Kiryl Atrokhau  
 **Topic:** Task tracker  
-**Level:** good  
+**Level:** excellent  
 **Application:** https://py4-wuyong-1.onrender.com  
 **Repository:** https://github.com/mikofa/py4_wuyong
 
@@ -39,6 +39,7 @@
 - Each account sees and changes only its own projects and tasks. Every query is
   filtered by the owner, and another user's record answers `404`, exactly like a
   record that does not exist, so an id cannot be probed for
+- A pytest suite of 20 tests (`tests/`), run with `pytest` from the project root
 
 ## JSON API
 
@@ -113,6 +114,23 @@ On the hosted service it is set in the Render dashboard (see Deployment).
 | uvicorn[standard] | 0.56.0 |
 | jinja2 | 3.1.6 |
 | python-multipart | 0.0.34 |
+| itsdangerous | 2.2.0 |
+| pytest | 9.2.0 |
+| httpx | 0.29.0 |
+
+## Tests
+
+Run the suite from the project root, inside the activated virtual environment:
+
+```
+pytest
+```
+
+20 tests, all passing. Every test gets its own empty database in a temporary
+directory: `tests/conftest.py` points `DB_PATH` there, so `pytest` never opens
+or changes the `tasks.db` of the project folder. The suite covers the four CRUD
+operations, the `404` and `422` answers, access without a session, another
+user's record, and registration with a name that is taken.
 
 ## Deployment
 
@@ -121,7 +139,9 @@ On the hosted service it is set in the Render dashboard (see Deployment).
 - Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - Python version: `3.12`, pinned in `.python-version`. Render's own default is
   newer, and the pinned dependencies may not have wheels for it yet.
-- Environment variables: none required
+- Environment variables: `SECRET_KEY` — a long random string, set in the
+  dashboard. Without it a random key is generated at startup and every restart
+  signs everyone out.
 - Application address: https://py4-wuyong-1.onrender.com
 
 Known limitations of the free instance:

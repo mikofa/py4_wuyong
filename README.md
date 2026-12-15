@@ -25,7 +25,10 @@
   every connection (`PRAGMA foreign_keys = ON`) and the reference uses
   `ON DELETE CASCADE`, so no task is left pointing at a missing project
 - Pages to list tasks with a status filter (`/`, `/?status=todo`, ...), and
-  pages to list, view and delete projects (`/projects`)
+  pages to list, view, edit and delete projects (`/projects`)
+- Projects can be edited (title and description) from `/projects/{id}/edit`;
+  the form keeps the values when the title is empty and answers `422`, and a
+  project of another account answers `404`
 - Search: the task list and `GET /api/tasks` accept `?q=`, which matches the
   title or the description case-insensitively, can be combined with the status
   and project filters, and treats `%` and `_` as plain characters
@@ -46,7 +49,7 @@
 - Each account sees and changes only its own projects and tasks. Every query is
   filtered by the owner, and another user's record answers `404`, exactly like a
   record that does not exist, so an id cannot be probed for
-- A pytest suite of 35 tests (`tests/`), run with `pytest` from the project root
+- A pytest suite of 39 tests (`tests/`), run with `pytest` from the project root
 
 ## JSON API
 
@@ -133,12 +136,12 @@ Run the suite from the project root, inside the activated virtual environment:
 pytest
 ```
 
-35 tests, all passing. Every test gets its own empty database in a temporary
+39 tests, all passing. Every test gets its own empty database in a temporary
 directory: `tests/conftest.py` points `DB_PATH` there, so `pytest` never opens
 or changes the `tasks.db` of the project folder. The suite covers the four CRUD
 operations, the `404` and `422` answers, access without a session, another
-user's record, registration with a name that is taken, and the search and
-sorting on the page and in the API.
+user's record, registration with a name that is taken, the search and sorting
+on the page and in the API, and editing a project.
 
 ## Deployment
 

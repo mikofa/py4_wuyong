@@ -30,6 +30,7 @@ from app.db import (
     list_project_tasks,
     list_projects,
     list_tasks,
+    update_project,
     update_task,
 )
 from app.models import (
@@ -398,6 +399,52 @@ def project_detail(request: Request, project_id: int) -> HTMLResponse:
             request, project=project, tasks=list_project_tasks(project_id, owner_id)
         ),
     )
+
+
+def _project_form(
+    request: Request,
+    values: dict[str, str],
+    errors: list[str],
+    project_id: int,
+    status_code: int = 200,
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "project_form.html",
+        _context(request, values=values, errors=errors, project_id=project_id),
+        status_code=status_code,
+    )
+
+
+@app.get("/projects/{project_id}/edit", response_class=HTMLResponse)
+def project_edit_form(request: Request, project_id: int) -> HTMLResponse:
+    """The form of an existing project, filled in."""
+    project = get_project(project_id, _owner(request))
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    values = {"title": project.title, "description": project.description}
+    return _project_form(request, values, [], project_id)
+
+
+@app.post("/projects/{project_id}/edit")
+def project_edit(
+    request: Request,
+    project_id: int,
+    title: Annotated[str, Form()] = "",
+    description: Annotated[str, Form()] = "",
+) -> Response:
+    """Save the edited project and go back to its page."""
+    owner_id = _owner(request)
+    if get_project(project_id, owner_id) is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    values = {"title": title.strip(), "description": description.strip()}
+    errors = []
+    if not values["title"]:
+        errors.append("The title must not be empty.")
+    if errors:
+        return _project_form(request, values, errors, project_id, status_code=422)
+    update_project(project_id, **values, owner_id=owner_id)
+    return RedirectResponse(url=f"/projects/{project_id}", status_code=303)
 
 
 @app.post("/projects/{project_id}/delete")

@@ -321,6 +321,22 @@ def create_project(title: str, description: str, owner_id: int) -> int:
         conn.close()
 
 
+def update_project(
+    project_id: int, title: str, description: str, owner_id: int
+) -> None:
+    """Overwrite the editable fields of one project of this owner."""
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE projects SET title = ?, description = ?"
+            " WHERE id = ? AND owner_id = ?",
+            (title, description, project_id, owner_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def delete_project(project_id: int, owner_id: int) -> None:
     """Remove one project of this owner; its tasks go with it by cascade."""
     conn = get_connection()

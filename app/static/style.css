@@ -601,3 +601,11 @@ body {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+
+/* ---------- project editing ---------- */
+
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

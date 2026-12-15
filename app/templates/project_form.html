@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Edit project &middot; Task tracker{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="/projects/{{ project_id }}">&larr; Back to the project</a></p>
+
+  <h1 class="page-title">Edit project</h1>
+
+  {% if errors %}
+    <ul class="errors">
+      {% for error in errors %}
+        <li>{{ error }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <form class="card form" method="post" action="/projects/{{ project_id }}/edit">
+    <label>
+      <span>Title</span>
+      <input type="text" name="title" value="{{ values.title }}" autofocus>
+    </label>
+
+    <label>
+      <span>Description</span>
+      <textarea name="description" rows="4">{{ values.description }}</textarea>
+    </label>
+
+    <div class="row actions">
+      <button type="submit" class="btn primary">Save</button>
+      <a class="btn" href="/projects/{{ project_id }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

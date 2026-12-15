@@ -10,7 +10,10 @@
       {{ project.title }}
       <span class="count">{{ project.task_count }} {% if project.task_count == 1 %}task{% else %}tasks{% endif %}</span>
     </h1>
-    <a class="btn primary" href="/tasks/new?project_id={{ project.id }}">Add task</a>
+    <div class="head-actions">
+      <a class="btn" href="/projects/{{ project.id }}/edit">Edit</a>
+      <a class="btn primary" href="/tasks/new?project_id={{ project.id }}">Add task</a>
+    </div>
   </div>
 
   {% if project.description %}

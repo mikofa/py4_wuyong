@@ -53,7 +53,7 @@
     </ul>
   {% else %}
     <section class="card empty-state">
-      <p class="empty-emoji">&mdash;</p>
+      <p class="empty-emoji" aria-hidden="true">&mdash;</p>
       <h2 class="empty-title">
         {% if search %}No tasks match &ldquo;{{ search }}&rdquo;
         {% elif active_status %}Nothing with this status

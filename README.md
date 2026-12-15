@@ -49,7 +49,7 @@
 - Each account sees and changes only its own projects and tasks. Every query is
   filtered by the owner, and another user's record answers `404`, exactly like a
   record that does not exist, so an id cannot be probed for
-- A pytest suite of 43 tests (`tests/`), run with `pytest` from the project root
+- A pytest suite of 45 tests (`tests/`), run with `pytest` from the project root
 
 ## JSON API
 
@@ -136,7 +136,7 @@ Run the suite from the project root, inside the activated virtual environment:
 pytest
 ```
 
-43 tests, all passing. Every test gets its own empty database in a temporary
+45 tests, all passing. Every test gets its own empty database in a temporary
 directory: `tests/conftest.py` points `DB_PATH` there, so `pytest` never opens
 or changes the `tasks.db` of the project folder. The suite covers the four CRUD
 operations, the `404` and `422` answers, access without a session, another

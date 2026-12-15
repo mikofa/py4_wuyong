@@ -31,7 +31,16 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="empty">This project has no tasks yet.</p>
+    <section class="card empty-state">
+      <p class="empty-emoji" aria-hidden="true">&mdash;</p>
+      <h2 class="empty-title">No tasks in this project yet</h2>
+      <p class="empty-body">
+        Add a task and it will show up here with its status and priority.
+      </p>
+      <div class="row actions">
+        <a class="btn primary" href="/tasks/new?project_id={{ project.id }}">Add task</a>
+      </div>
+    </section>
   {% endif %}
 
   <form class="danger-zone" method="post" action="/projects/{{ project.id }}/delete"

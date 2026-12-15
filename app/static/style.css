@@ -1,16 +1,17 @@
 :root {
   --ink: #1b2b3a;
-  --muted: #6b7785;
+  --muted: #586472;
   --line: #dfe5ec;
   --bg: #f6f8fa;
   --card: #ffffff;
   --accent: #2e5b8a;
-  --todo: #8a94a0;
-  --doing: #b07d2b;
+  --todo: #586472;
+  --doing: #7f5a1a;
   --done: #1e6b42;
-  --low: #9aa4ae;
+  --low: #586472;
   --medium: #2e5b8a;
   --high: #b03a2e;
+  --faint: #76838f;
 }
 
 * {
@@ -52,6 +53,7 @@ body {
 
 .filters a {
   padding: 5px 12px;
+  transition: background-color 0.15s ease, color 0.15s ease;
   border-radius: 999px;
   color: var(--muted);
   text-decoration: none;
@@ -99,7 +101,7 @@ body {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .task {
@@ -153,12 +155,6 @@ body {
 
 .prio-high {
   color: var(--high);
-}
-
-.empty {
-  padding: 40px 0;
-  text-align: center;
-  color: var(--muted);
 }
 
 /* ---------- footer ---------- */
@@ -236,7 +232,6 @@ body {
 .form input[type="text"]:focus,
 .form textarea:focus,
 .form select:focus {
-  outline: 2px solid rgba(46, 91, 138, 0.35);
   border-color: var(--accent);
 }
 
@@ -267,6 +262,7 @@ body {
   border: 1px solid var(--line);
   border-radius: 8px;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .btn:hover {
@@ -319,7 +315,7 @@ body {
 
 .detail-title {
   margin: 0 0 12px;
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -345,14 +341,14 @@ body {
 /* ---------- empty state and 404 (Day 5) ---------- */
 
 .empty-state {
-  padding: 48px 24px;
+  padding: 40px 24px;
   text-align: center;
 }
 
 .empty-emoji {
   margin: 0 0 8px;
   font-size: 1.6rem;
-  color: var(--line);
+  color: var(--faint);
 }
 
 .empty-title {
@@ -382,7 +378,7 @@ body {
   font-size: 3.4rem;
   font-weight: 700;
   line-height: 1;
-  color: var(--line);
+  color: var(--faint);
 }
 
 .notfound .page-title {
@@ -409,6 +405,7 @@ body {
 
 .mainnav a {
   padding: 5px 10px;
+  transition: background-color 0.15s ease, color 0.15s ease;
   border-radius: 8px;
   color: var(--muted);
   text-decoration: none;
@@ -428,17 +425,22 @@ body {
 
 .project-tag {
   flex: none;
+  max-width: 100%;
   padding: 3px 9px;
   border-radius: 6px;
   font-size: 0.75rem;
   color: var(--accent);
   background: #eaf1f8;
   text-decoration: none;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .project-tag:hover {
   background: #dbe8f4;
+}
+
+.project-tag {
+  transition: background-color 0.15s ease;
 }
 
 /* ---------- project list ---------- */
@@ -574,7 +576,6 @@ body {
 }
 
 .search input[type="text"]:focus {
-  outline: 2px solid rgba(46, 91, 138, 0.35);
   border-color: var(--accent);
 }
 
@@ -733,5 +734,80 @@ body {
 
   .danger-zone {
     margin-top: 24px;
+  }
+}
+
+/* ---------- focus ring, button states and motion (Day 6) ---------- */
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.form input:focus-visible,
+.form textarea:focus-visible,
+.form select:focus-visible,
+.search input:focus-visible,
+.sortbar select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.btn:active {
+  background: #eef2f6;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn.primary:active {
+  background: #1d3a5a;
+  border-color: #1d3a5a;
+  color: #fff;
+}
+
+.btn.danger:active {
+  background: #8e2f25;
+  border-color: #8e2f25;
+  color: #fff;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.btn.tiny:focus-visible {
+  outline-offset: 2px;
+}
+
+.who,
+.hint,
+.errors,
+.meta,
+.empty-body,
+.muted-text,
+.back,
+.project-tag,
+.detail-title,
+.detail-text,
+.project-title,
+.project-text,
+.task-title,
+.empty-title {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .filters a,
+  .mainnav a,
+  .project-tag,
+  .task-title a,
+  .sortbar select,
+  .form input,
+  .form textarea,
+  .form select {
+    transition: none;
   }
 }

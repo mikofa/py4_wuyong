@@ -13,7 +13,7 @@
     </ul>
   {% endif %}
 
-  <section class="card">
+  <section class="card" id="new-project">
     <form class="form form-inline" method="post" action="/projects">
       <div class="row">
         <label>
@@ -46,6 +46,16 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="empty">No projects yet. Add the first one above.</p>
+    <section class="card empty-state">
+      <p class="empty-emoji" aria-hidden="true">&mdash;</p>
+      <h2 class="empty-title">No projects yet</h2>
+      <p class="empty-body">
+        Create the first project with the form above, then keep the tasks of one
+        piece of work together.
+      </p>
+      <div class="row actions">
+        <a class="btn primary" href="#new-project">New project</a>
+      </div>
+    </section>
   {% endif %}
 {% endblock %}

@@ -564,3 +564,40 @@ body {
   outline: 2px solid rgba(46, 91, 138, 0.35);
   border-color: var(--accent);
 }
+
+/* ---------- toolbar: search and sort ---------- */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  margin: 0 0 16px;
+}
+
+.toolbar .search {
+  margin: 0;
+  flex: 1 1 320px;
+}
+
+.sortbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.sortlabel {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sortbar select {
+  padding: 9px 10px;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}

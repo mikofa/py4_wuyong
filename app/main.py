@@ -15,6 +15,8 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import hash_password, session_secret, verify_password
 from app.db import (
+    DEFAULT_SORT,
+    SORT_ORDERS,
     create_project,
     create_task,
     create_user,
@@ -48,6 +50,12 @@ from app.schemas import (
 )
 
 BASE_DIR = Path(__file__).resolve().parent
+
+SORT_OPTIONS = (
+    ("newest", "Newest first"),
+    ("oldest", "Oldest first"),
+    ("priority", "Priority"),
+)
 
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
@@ -118,6 +126,8 @@ def _context(request: Request, **extra: object) -> dict[str, object]:
         "priority_labels": PRIORITY_LABELS,
         "active_status": None,
         "search": "",
+        "sort": DEFAULT_SORT,
+        "sort_options": SORT_OPTIONS,
     }
     context.update(extra)
     return context
@@ -127,6 +137,18 @@ def _clean_query(raw: str | None) -> str | None:
     """The search term without surrounding spaces; empty means no search."""
     cleaned = (raw or "").strip()
     return cleaned or None
+
+
+def _checked_sort(raw: str | None) -> str:
+    """The sort key for the API: an unknown value is a 422, not a silent default."""
+    if raw is None:
+        return DEFAULT_SORT
+    if raw not in SORT_ORDERS:
+        raise HTTPException(
+            status_code=422,
+            detail="sort must be one of: newest, oldest, priority",
+        )
+    return raw
 
 
 def _parse_project_id(raw: str) -> int | None:
@@ -220,18 +242,26 @@ def task_list(
     request: Request,
     status: str | None = None,
     q: str | None = None,
+    sort: str | None = None,
 ) -> HTMLResponse:
-    """The task list, narrowed down by one status and by a search term."""
+    """The task list, narrowed down by status and search, ordered by ``sort``."""
     active_status = status if status in STATUSES else None
     active_query = _clean_query(q)
+    active_sort = sort if sort in SORT_ORDERS else DEFAULT_SORT
     return templates.TemplateResponse(
         request,
         "index.html",
         _context(
             request,
-            tasks=list_tasks(_owner(request), active_status, query=active_query),
+            tasks=list_tasks(
+                _owner(request),
+                active_status,
+                query=active_query,
+                sort=active_sort,
+            ),
             active_status=active_status,
             search=active_query or "",
+            sort=active_sort,
         ),
     )
 
@@ -492,9 +522,16 @@ def api_tasks(
     status: str | None = None,
     project_id: int | None = None,
     q: str | None = None,
+    sort: str | None = None,
 ) -> list[Task]:
     """The tasks of the caller, filtered by status, project and search term."""
-    return list_tasks(owner_id, status, project_id, _clean_query(q))
+    return list_tasks(
+        owner_id,
+        status,
+        project_id,
+        query=_clean_query(q),
+        sort=_checked_sort(sort),
+    )
 
 
 @api.post("/tasks", response_model=TaskOut, status_code=201)

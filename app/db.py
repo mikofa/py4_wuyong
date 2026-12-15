@@ -51,6 +51,19 @@ FROM projects AS p
 LEFT JOIN tasks AS t ON t.project_id = p.id
 """
 
+# Every ORDER BY is written out here; a request can only pick a key from this
+# dictionary, its value never reaches the SQL text.
+SORT_ORDERS = {
+    "newest": "ORDER BY t.created_at DESC, t.id DESC",
+    "oldest": "ORDER BY t.created_at ASC, t.id ASC",
+    "priority": (
+        "ORDER BY CASE t.priority"
+        " WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,"
+        " t.created_at DESC, t.id DESC"
+    ),
+}
+DEFAULT_SORT = "newest"
+
 DEMO_PROJECTS = [
     ("Lab #4 work", "Everything that belongs to the course assignment."),
     ("Personal", "Small things that are not part of the course."),
@@ -162,11 +175,13 @@ def list_tasks(
     status: str | None = None,
     project_id: int | None = None,
     query: str | None = None,
+    sort: str = DEFAULT_SORT,
 ) -> list[Task]:
-    """The tasks of one owner, the newest first, narrowed down by the filters.
+    """The tasks of one owner, narrowed down by the filters and the search.
 
     ``query`` matches the title or the description. LIKE is case-insensitive
     for ASCII letters in SQLite, which is enough for the English demo data.
+    ``sort`` is a key of SORT_ORDERS; an unknown key falls back to the default.
     """
     clauses = ["t.owner_id = ?"]
     params: list[object] = [owner_id]
@@ -183,7 +198,7 @@ def list_tasks(
         pattern = _like_pattern(query)
         params.extend([pattern, pattern])
     query_sql = TASK_SELECT + " WHERE " + " AND ".join(clauses)
-    query_sql += " ORDER BY t.created_at DESC, t.id DESC"
+    query_sql += " " + SORT_ORDERS.get(sort, SORT_ORDERS[DEFAULT_SORT])
 
     conn = get_connection()
     try:

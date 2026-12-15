@@ -13,15 +13,30 @@
     <a class="btn primary" href="/tasks/new">New task</a>
   </div>
 
-  <form class="search" method="get" action="/">
-    {% if active_status %}<input type="hidden" name="status" value="{{ active_status }}">{% endif %}
-    <input type="text" name="q" value="{{ search }}"
-           placeholder="Search by title or description" aria-label="Search tasks">
-    <button type="submit" class="btn">Search</button>
-    {% if search %}
-      <a class="btn" href="/{% if active_status %}?status={{ active_status }}{% endif %}">Clear</a>
-    {% endif %}
-  </form>
+  <div class="toolbar">
+    <form class="search" method="get" action="/">
+      {% if active_status %}<input type="hidden" name="status" value="{{ active_status }}">{% endif %}
+      <input type="hidden" name="sort" value="{{ sort }}">
+      <input type="text" name="q" value="{{ search }}"
+             placeholder="Search by title or description" aria-label="Search tasks">
+      <button type="submit" class="btn">Search</button>
+      {% if search %}
+        <a class="btn" href="/?{% if active_status %}status={{ active_status }}&amp;{% endif %}sort={{ sort }}">Clear</a>
+      {% endif %}
+    </form>
+
+    <form class="sortbar" method="get" action="/">
+      {% if active_status %}<input type="hidden" name="status" value="{{ active_status }}">{% endif %}
+      {% if search %}<input type="hidden" name="q" value="{{ search }}">{% endif %}
+      <label class="sortlabel" for="sort">Sort</label>
+      <select id="sort" name="sort">
+        {% for value, label in sort_options %}
+          <option value="{{ value }}"{% if sort == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn">Apply</button>
+    </form>
+  </div>
 
   {% if tasks %}
     <ul class="tasks">
@@ -56,10 +71,10 @@
       </p>
       <div class="row actions">
         {% if search %}
-          <a class="btn" href="/{% if active_status %}?status={{ active_status }}{% endif %}">Clear search</a>
+          <a class="btn" href="/?{% if active_status %}status={{ active_status }}&amp;{% endif %}sort={{ sort }}">Clear search</a>
         {% endif %}
         {% if active_status %}
-          <a class="btn" href="/{% if search %}?q={{ search|urlencode }}{% endif %}">Show all tasks</a>
+          <a class="btn" href="/?{% if search %}q={{ search|urlencode }}&amp;{% endif %}sort={{ sort }}">Show all tasks</a>
         {% endif %}
         <a class="btn primary" href="/tasks/new">New task</a>
       </div>

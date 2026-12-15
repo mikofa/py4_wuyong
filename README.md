@@ -36,6 +36,9 @@
 - Accounts: registration, sign in and sign out. The password is stored only as
   a salted PBKDF2 hash (`app/auth.py`), never as it was typed
 - Every page needs a session; without one the login page opens instead
+- Each account sees and changes only its own projects and tasks. Every query is
+  filtered by the owner, and another user's record answers `404`, exactly like a
+  record that does not exist, so an id cannot be probed for
 
 ## JSON API
 

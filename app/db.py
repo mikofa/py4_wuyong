@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS projects (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     title       TEXT    NOT NULL,
     description TEXT    NOT NULL DEFAULT '',
-    created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    owner_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS tasks (
@@ -31,23 +32,23 @@ CREATE TABLE IF NOT EXISTS tasks (
     status      TEXT    NOT NULL DEFAULT 'todo',
     priority    TEXT    NOT NULL DEFAULT 'medium',
     created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
-    project_id  INTEGER REFERENCES projects (id) ON DELETE CASCADE
+    project_id  INTEGER REFERENCES projects (id) ON DELETE CASCADE,
+    owner_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE
 );
 """
 
 TASK_SELECT = """
 SELECT t.id, t.title, t.description, t.status, t.priority, t.created_at,
-       t.project_id, p.title AS project_title
+       t.project_id, t.owner_id, p.title AS project_title
 FROM tasks AS t
 LEFT JOIN projects AS p ON p.id = t.project_id
 """
 
 PROJECT_SELECT = """
-SELECT p.id, p.title, p.description, p.created_at,
+SELECT p.id, p.title, p.description, p.created_at, p.owner_id,
        COUNT(t.id) AS task_count
 FROM projects AS p
 LEFT JOIN tasks AS t ON t.project_id = p.id
-GROUP BY p.id
 """
 
 DEMO_PROJECTS = [
@@ -101,10 +102,11 @@ def init_db() -> None:
         conn.executescript(SCHEMA)
         if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
             seed_user(conn)
+        owner_id = conn.execute("SELECT id FROM users ORDER BY id").fetchone()["id"]
         if conn.execute("SELECT COUNT(*) FROM projects").fetchone()[0] == 0:
-            seed_projects(conn)
+            seed_projects(conn, owner_id)
         if conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0] == 0:
-            seed_tasks(conn)
+            seed_tasks(conn, owner_id)
         conn.commit()
     finally:
         conn.close()
@@ -119,14 +121,15 @@ def seed_user(conn: sqlite3.Connection) -> None:
     )
 
 
-def seed_projects(conn: sqlite3.Connection) -> None:
-    """Insert the demo projects."""
+def seed_projects(conn: sqlite3.Connection, owner_id: int) -> None:
+    """Insert the demo projects for one account."""
     conn.executemany(
-        "INSERT INTO projects (title, description) VALUES (?, ?)", DEMO_PROJECTS
+        "INSERT INTO projects (title, description, owner_id) VALUES (?, ?, ?)",
+        [(title, description, owner_id) for title, description in DEMO_PROJECTS],
     )
 
 
-def seed_tasks(conn: sqlite3.Connection) -> None:
+def seed_tasks(conn: sqlite3.Connection, owner_id: int) -> None:
     """Insert the demo tasks and attach them to the demo projects."""
     project_ids = [
         row["id"] for row in conn.execute("SELECT id FROM projects ORDER BY id")
@@ -136,29 +139,29 @@ def seed_tasks(conn: sqlite3.Connection) -> None:
         project_id = None
         if index is not None and index < len(project_ids):
             project_id = project_ids[index]
-        rows.append((title, description, status, priority, project_id))
+        rows.append((title, description, status, priority, project_id, owner_id))
     conn.executemany(
-        "INSERT INTO tasks (title, description, status, priority, project_id)"
-        " VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO tasks (title, description, status, priority, project_id, owner_id)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
         rows,
     )
 
 
 def list_tasks(
-    status: str | None = None, project_id: int | None = None
+    owner_id: int,
+    status: str | None = None,
+    project_id: int | None = None,
 ) -> list[Task]:
-    """All tasks, the newest first, narrowed down by the given filters."""
-    query = TASK_SELECT
-    clauses: list[str] = []
-    params: list[object] = []
+    """The tasks of one owner, the newest first, narrowed down by the filters."""
+    clauses = ["t.owner_id = ?"]
+    params: list[object] = [owner_id]
     if status:
         clauses.append("t.status = ?")
         params.append(status)
     if project_id is not None:
         clauses.append("t.project_id = ?")
         params.append(project_id)
-    if clauses:
-        query += " WHERE " + " AND ".join(clauses)
+    query = TASK_SELECT + " WHERE " + " AND ".join(clauses)
     query += " ORDER BY t.created_at DESC, t.id DESC"
 
     conn = get_connection()
@@ -169,11 +172,17 @@ def list_tasks(
     return [Task.from_row(row) for row in rows]
 
 
-def get_task(task_id: int) -> Task | None:
-    """One task by its id, or None when there is no such row."""
+def get_task(task_id: int, owner_id: int) -> Task | None:
+    """One task of this owner, or None when there is no such row.
+
+    Another user's task looks exactly like a task that does not exist, so the
+    API and the pages answer 404 without revealing that it is there.
+    """
     conn = get_connection()
     try:
-        row = conn.execute(TASK_SELECT + " WHERE t.id = ?", (task_id,)).fetchone()
+        row = conn.execute(
+            TASK_SELECT + " WHERE t.id = ? AND t.owner_id = ?", (task_id, owner_id)
+        ).fetchone()
     finally:
         conn.close()
     return Task.from_row(row) if row is not None else None
@@ -184,15 +193,16 @@ def create_task(
     description: str,
     status: str,
     priority: str,
-    project_id: int | None = None,
+    project_id: int | None,
+    owner_id: int,
 ) -> int:
-    """Insert a task and return the id the database gave it."""
+    """Insert a task for this owner and return the id the database gave it."""
     conn = get_connection()
     try:
         cursor = conn.execute(
-            "INSERT INTO tasks (title, description, status, priority, project_id)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (title, description, status, priority, project_id),
+            "INSERT INTO tasks (title, description, status, priority, project_id,"
+            " owner_id) VALUES (?, ?, ?, ?, ?, ?)",
+            (title, description, status, priority, project_id, owner_id),
         )
         conn.commit()
         return int(cursor.lastrowid)
@@ -206,64 +216,68 @@ def update_task(
     description: str,
     status: str,
     priority: str,
-    project_id: int | None = None,
+    project_id: int | None,
+    owner_id: int,
 ) -> None:
-    """Overwrite the editable fields of one task."""
+    """Overwrite the editable fields of one task of this owner."""
     conn = get_connection()
     try:
         conn.execute(
             "UPDATE tasks SET title = ?, description = ?, status = ?, priority = ?,"
-            " project_id = ? WHERE id = ?",
-            (title, description, status, priority, project_id, task_id),
+            " project_id = ? WHERE id = ? AND owner_id = ?",
+            (title, description, status, priority, project_id, task_id, owner_id),
         )
         conn.commit()
     finally:
         conn.close()
 
 
-def delete_task(task_id: int) -> None:
-    """Remove one task; the route checks that it exists before calling this."""
+def delete_task(task_id: int, owner_id: int) -> None:
+    """Remove one task of this owner."""
     conn = get_connection()
     try:
-        conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        conn.execute(
+            "DELETE FROM tasks WHERE id = ? AND owner_id = ?", (task_id, owner_id)
+        )
         conn.commit()
     finally:
         conn.close()
 
 
-def list_projects() -> list[Project]:
-    """All projects with the number of tasks that belong to each of them."""
+def list_projects(owner_id: int) -> list[Project]:
+    """This owner's projects with the number of tasks inside each of them."""
+    query = PROJECT_SELECT + " WHERE p.owner_id = ? GROUP BY p.id ORDER BY p.id"
     conn = get_connection()
     try:
-        rows = conn.execute(PROJECT_SELECT + " ORDER BY p.id").fetchall()
+        rows = conn.execute(query, (owner_id,)).fetchall()
     finally:
         conn.close()
     return [Project.from_row(row) for row in rows]
 
 
-def get_project(project_id: int) -> Project | None:
-    """One project by its id, or None when there is no such row."""
+def get_project(project_id: int, owner_id: int) -> Project | None:
+    """One project of this owner, or None when there is no such row."""
     query = """
-    SELECT p.id, p.title, p.description, p.created_at,
+    SELECT p.id, p.title, p.description, p.created_at, p.owner_id,
            (SELECT COUNT(*) FROM tasks AS t WHERE t.project_id = p.id) AS task_count
     FROM projects AS p
-    WHERE p.id = ?
+    WHERE p.id = ? AND p.owner_id = ?
     """
     conn = get_connection()
     try:
-        row = conn.execute(query, (project_id,)).fetchone()
+        row = conn.execute(query, (project_id, owner_id)).fetchone()
     finally:
         conn.close()
     return Project.from_row(row) if row is not None else None
 
 
-def create_project(title: str, description: str) -> int:
-    """Insert a project and return the id the database gave it."""
+def create_project(title: str, description: str, owner_id: int) -> int:
+    """Insert a project for this owner and return the id the database gave it."""
     conn = get_connection()
     try:
         cursor = conn.execute(
-            "INSERT INTO projects (title, description) VALUES (?, ?)",
-            (title, description),
+            "INSERT INTO projects (title, description, owner_id) VALUES (?, ?, ?)",
+            (title, description, owner_id),
         )
         conn.commit()
         return int(cursor.lastrowid)
@@ -271,23 +285,28 @@ def create_project(title: str, description: str) -> int:
         conn.close()
 
 
-def delete_project(project_id: int) -> None:
-    """Remove a project; its tasks go with it, because of ON DELETE CASCADE."""
+def delete_project(project_id: int, owner_id: int) -> None:
+    """Remove one project of this owner; its tasks go with it by cascade."""
     conn = get_connection()
     try:
-        conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
+        conn.execute(
+            "DELETE FROM projects WHERE id = ? AND owner_id = ?",
+            (project_id, owner_id),
+        )
         conn.commit()
     finally:
         conn.close()
 
 
-def list_project_tasks(project_id: int) -> list[Task]:
-    """The tasks that belong to one project, the newest first."""
+def list_project_tasks(project_id: int, owner_id: int) -> list[Task]:
+    """The tasks of one project of this owner, the newest first."""
     conn = get_connection()
     try:
         rows = conn.execute(
-            TASK_SELECT + " WHERE t.project_id = ? ORDER BY t.created_at DESC, t.id DESC",
-            (project_id,),
+            TASK_SELECT
+            + " WHERE t.project_id = ? AND t.owner_id = ?"
+            " ORDER BY t.created_at DESC, t.id DESC",
+            (project_id, owner_id),
         ).fetchall()
     finally:
         conn.close()

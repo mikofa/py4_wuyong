@@ -38,6 +38,7 @@ class Project:
     title: str
     description: str
     created_at: str
+    owner_id: int = 0
     task_count: int = 0
 
     @classmethod
@@ -49,6 +50,7 @@ class Project:
             title=data["title"],
             description=data["description"],
             created_at=data["created_at"],
+            owner_id=data.get("owner_id", 0),
             task_count=data.get("task_count", 0),
         )
 
@@ -68,6 +70,7 @@ class Task:
     created_at: str
     project_id: int | None = None
     project_title: str | None = None
+    owner_id: int = 0
 
     @classmethod
     def from_row(cls, row) -> "Task":
@@ -82,4 +85,5 @@ class Task:
             created_at=data["created_at"],
             project_id=data.get("project_id"),
             project_title=data.get("project_title"),
+            owner_id=data.get("owner_id", 0),
         )

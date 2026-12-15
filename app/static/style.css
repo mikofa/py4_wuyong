@@ -78,8 +78,10 @@ body {
 
 .page-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 10px;
+  min-width: 0;
   margin: 0 0 18px;
   font-size: 1.5rem;
 }
@@ -111,8 +113,10 @@ body {
 }
 
 .task-title {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .badge {
@@ -244,6 +248,7 @@ body {
 
 .row > label {
   flex: 1 1 180px;
+  min-width: 0;
 }
 
 .actions {
@@ -307,6 +312,7 @@ body {
 
 .detail-head {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -315,12 +321,14 @@ body {
   margin: 0 0 12px;
   font-size: 1.6rem;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .detail-text {
   margin: 0 0 18px;
   color: #33414f;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .empty-text {
@@ -350,6 +358,7 @@ body {
 .empty-title {
   margin: 0 0 8px;
   font-size: 1.15rem;
+  overflow-wrap: anywhere;
 }
 
 .empty-body {
@@ -444,6 +453,7 @@ body {
 
 .project-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
@@ -452,12 +462,15 @@ body {
 .project-title {
   margin: 0;
   font-size: 1.05rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .project-text {
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 0.92rem;
+  overflow-wrap: anywhere;
 }
 
 .form-inline .row {
@@ -608,4 +621,117 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* ---------- responsive layout (Day 4) ---------- */
+
+/* Tablets and phones: every control is at least a comfortable tap target. */
+@media (max-width: 768px) {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    text-align: center;
+  }
+
+  .filters a,
+  .mainnav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+  }
+}
+
+/* Phones: the layout folds into single columns. */
+@media (max-width: 640px) {
+  .topbar {
+    padding: 12px 16px;
+    gap: 8px 12px;
+  }
+
+  .wrap {
+    padding: 20px 16px 48px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .page-head {
+    align-items: flex-start;
+    row-gap: 10px;
+  }
+
+  .page-title {
+    font-size: 1.3rem;
+  }
+
+  .task {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    align-items: flex-start;
+  }
+
+  /* the title takes the first line, the badges follow underneath */
+  .task-title {
+    order: -1;
+    flex: 1 1 100%;
+  }
+
+  .row > label {
+    flex-basis: 100%;
+  }
+
+  .form-inline .row {
+    align-items: stretch;
+  }
+
+  .form-inline .btn {
+    width: 100%;
+  }
+
+  .toolbar {
+    gap: 8px;
+  }
+
+  .toolbar .search {
+    flex-basis: 100%;
+  }
+
+  .search input[type="text"] {
+    flex: 1 1 120px;
+    max-width: none;
+  }
+
+  .sortbar {
+    width: 100%;
+  }
+
+  .sortbar select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .empty-state {
+    padding: 32px 16px;
+  }
+
+  .notfound {
+    padding: 28px 16px;
+  }
+
+  .detail-title {
+    font-size: 1.35rem;
+  }
+
+  .form.narrow,
+  .hint {
+    max-width: none;
+  }
+
+  .danger-zone {
+    margin-top: 24px;
+  }
 }

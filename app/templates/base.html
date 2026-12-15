@@ -10,21 +10,30 @@
   <header class="topbar">
     <a class="brand" href="/">Task tracker</a>
 
-    <nav class="mainnav">
-      <a href="/" class="{% if request.url.path == '/' %}is-active{% endif %}">Tasks</a>
-      <a href="/projects" class="{% if request.url.path.startswith('/projects') %}is-active{% endif %}">Projects</a>
-    </nav>
-
-    <nav class="filters">
-      <a href="/?{% if search %}q={{ search|urlencode }}&amp;{% endif %}sort={{ sort }}"
-         class="{% if active_status is none %}is-active{% endif %}">All</a>
-      {% for status in statuses %}
-        <a href="/?status={{ status }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}&amp;sort={{ sort }}"
-           class="{% if active_status == status %}is-active{% endif %}">{{ status_labels[status] }}</a>
-      {% endfor %}
-    </nav>
-
     {% if request.session.get("username") %}
+      {% set path = request.url.path %}
+      <nav class="mainnav">
+        <a href="/"
+           class="{% if path == '/' or path.startswith('/tasks') %}is-active{% endif %}"
+           {% if path == '/' or path.startswith('/tasks') %}aria-current="page"{% endif %}>Tasks</a>
+        <a href="/projects"
+           class="{% if path.startswith('/projects') %}is-active{% endif %}"
+           {% if path.startswith('/projects') %}aria-current="page"{% endif %}>Projects</a>
+      </nav>
+
+      {% if path == '/' %}
+        <nav class="filters">
+          <a href="/?{% if search %}q={{ search|urlencode }}&amp;{% endif %}sort={{ sort }}"
+             class="{% if active_status is none %}is-active{% endif %}"
+             {% if active_status is none %}aria-current="true"{% endif %}>All</a>
+          {% for status in statuses %}
+            <a href="/?status={{ status }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}&amp;sort={{ sort }}"
+               class="{% if active_status == status %}is-active{% endif %}"
+               {% if active_status == status %}aria-current="true"{% endif %}>{{ status_labels[status] }}</a>
+          {% endfor %}
+        </nav>
+      {% endif %}
+
       <form class="userbox" method="post" action="/logout">
         <span class="who">{{ request.session.get("username") }}</span>
         <button type="submit" class="btn tiny">Sign out</button>

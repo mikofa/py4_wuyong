@@ -811,3 +811,11 @@ body {
     transition: none;
   }
 }
+
+/* ---------- password hint on the sign-up form ---------- */
+
+.field-hint {
+  margin: -8px 0 14px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}

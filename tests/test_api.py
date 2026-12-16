@@ -70,8 +70,8 @@ def test_cannot_read_another_users_task(client, sign_in):
     sign_in()
     demo_task = client.get("/api/tasks").json()[0]["id"]
     client.post("/logout")
-    client.post("/register", data={"username": "bob", "password": "bobpass"})
-    sign_in("bob", "bobpass")
+    client.post("/register", data={"username": "bob", "password": "bobpass123", "password_confirm": "bobpass123"})
+    sign_in("bob", "bobpass123")
 
     response = client.get(f"/api/tasks/{demo_task}")
     assert response.status_code == 404
@@ -82,8 +82,8 @@ def test_cannot_delete_another_users_task(client, sign_in):
     sign_in()
     demo_task = client.get("/api/tasks").json()[0]["id"]
     client.post("/logout")
-    client.post("/register", data={"username": "bob", "password": "bobpass"})
-    sign_in("bob", "bobpass")
+    client.post("/register", data={"username": "bob", "password": "bobpass123", "password_confirm": "bobpass123"})
+    sign_in("bob", "bobpass123")
 
     assert client.delete(f"/api/tasks/{demo_task}").status_code == 404
     client.post("/logout")

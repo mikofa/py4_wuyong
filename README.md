@@ -45,11 +45,13 @@
   returned as JSON
 - Accounts: registration, sign in and sign out. The password is stored only as
   a salted PBKDF2 hash (`app/auth.py`), never as it was typed
+- Registration asks for the password twice and requires at least 8 characters;
+  the sign-in form is unchanged and the demo account keeps working
 - Every page needs a session; without one the login page opens instead
 - Each account sees and changes only its own projects and tasks. Every query is
   filtered by the owner, and another user's record answers `404`, exactly like a
   record that does not exist, so an id cannot be probed for
-- A pytest suite of 45 tests (`tests/`), run with `pytest` from the project root
+- A pytest suite of 50 tests (`tests/`), run with `pytest` from the project root
 
 ## JSON API
 
@@ -136,7 +138,7 @@ Run the suite from the project root, inside the activated virtual environment:
 pytest
 ```
 
-45 tests, all passing. Every test gets its own empty database in a temporary
+50 tests, all passing. Every test gets its own empty database in a temporary
 directory: `tests/conftest.py` points `DB_PATH` there, so `pytest` never opens
 or changes the `tasks.db` of the project folder. The suite covers the four CRUD
 operations, the `404` and `422` answers, access without a session, another

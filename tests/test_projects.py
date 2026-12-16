@@ -57,8 +57,8 @@ def test_edit_project_with_blank_title_is_rejected(client, sign_in):
 def test_edit_project_of_another_user_is_not_reachable(client, sign_in):
     sign_in()
     client.post("/logout")
-    client.post("/register", data={"username": "bob", "password": "bobpass"})
-    sign_in("bob", "bobpass")
+    client.post("/register", data={"username": "bob", "password": "bobpass123", "password_confirm": "bobpass123"})
+    sign_in("bob", "bobpass123")
 
     assert client.get("/projects/1/edit").status_code == 404
     assert (

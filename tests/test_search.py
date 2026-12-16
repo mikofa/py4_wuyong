@@ -81,8 +81,8 @@ def test_api_search_requires_login(client):
 def test_api_search_does_not_leak_other_users_tasks(client, sign_in):
     sign_in()
     client.post("/logout")
-    client.post("/register", data={"username": "bob", "password": "bobpass"})
-    sign_in("bob", "bobpass")
+    client.post("/register", data={"username": "bob", "password": "bobpass123", "password_confirm": "bobpass123"})
+    sign_in("bob", "bobpass123")
 
     response = client.get("/api/tasks", params={"q": "readme"})
     assert response.status_code == 200

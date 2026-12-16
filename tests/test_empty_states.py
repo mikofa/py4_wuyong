@@ -6,8 +6,8 @@ from app.db import database_path
 
 
 def _sign_in_fresh_user(client, sign_in):
-    client.post("/register", data={"username": "bob", "password": "bobpass"})
-    sign_in("bob", "bobpass")
+    client.post("/register", data={"username": "bob", "password": "bobpass123", "password_confirm": "bobpass123"})
+    sign_in("bob", "bobpass123")
 
 
 def test_projects_empty_state(client, sign_in):

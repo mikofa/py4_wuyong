@@ -19,7 +19,13 @@
 
     <label>
       <span>Password</span>
-      <input type="password" name="password">
+      <input type="password" name="password" aria-describedby="password-hint">
+    </label>
+    <p class="field-hint" id="password-hint">At least 8 characters.</p>
+
+    <label>
+      <span>Confirm password</span>
+      <input type="password" name="password_confirm">
     </label>
 
     <div class="row actions">

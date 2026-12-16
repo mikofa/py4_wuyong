@@ -52,6 +52,8 @@ from app.schemas import (
 
 BASE_DIR = Path(__file__).resolve().parent
 
+MIN_PASSWORD_LENGTH = 8
+
 SORT_OPTIONS = (
     ("newest", "Newest first"),
     ("oldest", "Oldest first"),
@@ -483,8 +485,9 @@ def register(
     request: Request,
     username: Annotated[str, Form()] = "",
     password: Annotated[str, Form()] = "",
+    password_confirm: Annotated[str, Form()] = "",
 ) -> Response:
-    """Create an account; the name has to be free and the password non-empty."""
+    """Create an account once the name and the two password fields pass."""
     username = username.strip()
     error = None
     if not username:
@@ -493,6 +496,10 @@ def register(
         error = "The name must be at least 3 characters long."
     elif not password:
         error = "The password must not be empty."
+    elif len(password) < MIN_PASSWORD_LENGTH:
+        error = f"The password must be at least {MIN_PASSWORD_LENGTH} characters long."
+    elif password != password_confirm:
+        error = "The passwords do not match."
     elif get_user_by_username(username) is not None:
         error = "This name is already taken."
     if error is not None:

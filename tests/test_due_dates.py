@@ -151,12 +151,17 @@ def test_overdue_marker_only_for_open_late_tasks(client, sign_in):
     ).json()
     client.post("/api/tasks", json={"title": "No date"})
 
-    # the All list hides overdue tasks; they live in the Overdue tab
+    # the overdue task lives only in the Overdue tab, not in All
     listing = client.get("/").text
     assert 'class="badge overdue"' not in listing
     assert "Late todo" not in listing
     assert "Late done" in listing
     assert listing.count("Due 2000-01-01") == 1
+
+    # and not in its status tab either
+    todo_tab = client.get("/?status=todo").text
+    assert "Late todo" not in todo_tab
+    assert "No date" in todo_tab
 
     overdue = client.get("/?status=overdue").text
     assert overdue.count('class="badge overdue"') == 1
@@ -180,9 +185,11 @@ def test_all_hides_overdue_tasks_and_the_tab_shows_them(client, sign_in):
     assert "Add the create form" in overdue
     assert 'aria-current="true">Overdue</a>' in overdue
 
-    # a status tab such as To do still lists its overdue task
+    # the status tabs hide overdue tasks as well: the tabs do not overlap
     todo = client.get("/?status=todo").text
-    assert "Add the create form" in todo
+    assert "Add the create form" not in todo
+    assert '<span class="count">2</span>' in todo
+    assert "Buy groceries" in todo
 
 
 def test_overdue_tab_keeps_search_and_sort(client, sign_in):

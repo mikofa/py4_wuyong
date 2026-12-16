@@ -40,9 +40,8 @@
   The date input on the task form and `POST` / `PUT` / `PATCH` on the API accept
   it; a malformed or impossible date is a `422`. An overdue task (due before
   today and not `done`) is marked "Overdue" on the task list, the project page
-  and the task page. The `All` list leaves overdue tasks out and the **Overdue**
-  tab lists them; the `To do`, `In progress` and `Done` tabs keep all tasks of
-  their status, overdue or not
+  and the task page. An overdue task appears only in the **Overdue** tab: `All`,
+  `To do`, `In progress` and `Done` leave overdue tasks out
 - Pages to create, view, edit and delete a task
 - Validation: the title is required; an unknown `status` or `priority` falls
   back to a default instead of breaking the page

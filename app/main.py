@@ -264,8 +264,9 @@ def task_list(
 ) -> HTMLResponse:
     """The task list, narrowed down by status and search, ordered by ``sort``.
 
-    "All" hides overdue tasks: they live in the Overdue tab, which is a filter
-    built from the due date and the status, not a stored status.
+    "Overdue" is a tab of its own, built from the due date and the status: an
+    overdue task appears there and nowhere else, so All, To do, In progress and
+    Done all hide overdue tasks.
     """
     active_status = status if status in FILTERS else None
     active_query = _clean_query(q)
@@ -275,13 +276,13 @@ def task_list(
         tasks = list_tasks(
             owner_id, query=active_query, sort=active_sort, overdue=True
         )
-    elif active_status is not None:
-        tasks = list_tasks(
-            owner_id, active_status, query=active_query, sort=active_sort
-        )
     else:
         tasks = list_tasks(
-            owner_id, query=active_query, sort=active_sort, overdue=False
+            owner_id,
+            active_status,
+            query=active_query,
+            sort=active_sort,
+            overdue=False,
         )
     return templates.TemplateResponse(
         request,

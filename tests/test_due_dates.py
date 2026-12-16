@@ -185,6 +185,11 @@ def test_all_hides_overdue_tasks_and_the_tab_shows_them(client, sign_in):
     assert "Add the create form" in overdue
     assert 'aria-current="true">Overdue</a>' in overdue
 
+    # the Overdue badge takes the place of the status badge at the front of the card
+    before_title = overdue.split("Add the create form")[0]
+    assert '<span class="badge overdue">Overdue</span>' in before_title
+    assert "badge status-" not in before_title
+
     # the status tabs hide overdue tasks as well: the tabs do not overlap
     todo = client.get("/?status=todo").text
     assert "Add the create form" not in todo

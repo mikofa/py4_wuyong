@@ -32,7 +32,8 @@ def test_blank_search_is_treated_as_no_search(client, sign_in):
     sign_in()
     response = client.get("/", params={"q": "   "})
     assert response.status_code == 200
-    assert '<span class="count">6</span>' in response.text
+    # the All list holds the five tasks that are not overdue
+    assert '<span class="count">5</span>' in response.text
 
 
 def test_status_and_search_combine(client, sign_in):

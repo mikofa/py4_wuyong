@@ -151,12 +151,58 @@ def test_overdue_marker_only_for_open_late_tasks(client, sign_in):
     ).json()
     client.post("/api/tasks", json={"title": "No date"})
 
+    # the All list hides overdue tasks; they live in the Overdue tab
     listing = client.get("/").text
-    assert listing.count(">Overdue<") == 1
-    assert listing.count("Due 2000-01-01") == 2
+    assert 'class="badge overdue"' not in listing
+    assert "Late todo" not in listing
+    assert "Late done" in listing
+    assert listing.count("Due 2000-01-01") == 1
+
+    overdue = client.get("/?status=overdue").text
+    assert overdue.count('class="badge overdue"') == 1
+    assert "Late todo" in overdue
+    assert "Late done" not in overdue
 
     assert "Overdue" in client.get(f"/tasks/{late_todo['id']}").text
     assert "Overdue" not in client.get(f"/tasks/{late_done['id']}").text
+
+
+def test_all_hides_overdue_tasks_and_the_tab_shows_them(client, sign_in):
+    sign_in()
+    home = client.get("/").text
+    assert 'class="badge overdue"' not in home
+    assert "Add the create form" not in home
+    assert '<span class="count">5</span>' in home
+
+    overdue = client.get("/?status=overdue").text
+    assert "Overdue tasks" in overdue
+    assert '<span class="count">1</span>' in overdue
+    assert "Add the create form" in overdue
+    assert 'aria-current="true">Overdue</a>' in overdue
+
+    # a status tab such as To do still lists its overdue task
+    todo = client.get("/?status=todo").text
+    assert "Add the create form" in todo
+
+
+def test_overdue_tab_keeps_search_and_sort(client, sign_in):
+    sign_in()
+    page = client.get("/?status=overdue&q=create&sort=oldest").text
+    assert "Add the create form" in page
+    assert "status=overdue&amp;q=create&amp;sort=oldest" in page
+    assert 'name="status" value="overdue"' in page
+
+
+def test_overdue_tab_empty_state(client, sign_in):
+    client.post(
+        "/register",
+        data={"username": "bob", "password": "bobpass123", "password_confirm": "bobpass123"},
+    )
+    sign_in("bob", "bobpass123")
+    body = client.get("/?status=overdue").text
+    assert "No overdue tasks" in body
+    assert "No tasks yet" not in body
+    assert 'href="/?sort=newest"' in body
 
 
 def test_seeded_demo_tasks_have_due_dates(api):

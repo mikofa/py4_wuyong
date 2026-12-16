@@ -26,10 +26,10 @@
           <a href="/?{% if search %}q={{ search|urlencode }}&amp;{% endif %}sort={{ sort }}"
              class="{% if active_status is none %}is-active{% endif %}"
              {% if active_status is none %}aria-current="true"{% endif %}>All</a>
-          {% for status in statuses %}
+          {% for status in filters %}
             <a href="/?status={{ status }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}&amp;sort={{ sort }}"
                class="{% if active_status == status %}is-active{% endif %}"
-               {% if active_status == status %}aria-current="true"{% endif %}>{{ status_labels[status] }}</a>
+               {% if active_status == status %}aria-current="true"{% endif %}>{{ filter_labels[status] }}</a>
           {% endfor %}
         </nav>
       {% endif %}

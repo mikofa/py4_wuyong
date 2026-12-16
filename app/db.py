@@ -185,12 +185,15 @@ def list_tasks(
     project_id: int | None = None,
     query: str | None = None,
     sort: str = DEFAULT_SORT,
+    overdue: bool | None = None,
 ) -> list[Task]:
     """The tasks of one owner, narrowed down by the filters and the search.
 
     ``query`` matches the title or the description. LIKE is case-insensitive
     for ASCII letters in SQLite, which is enough for the English demo data.
     ``sort`` is a key of SORT_ORDERS; an unknown key falls back to the default.
+    ``overdue`` keeps only overdue tasks (True), only tasks that are not
+    overdue (False), or nothing (None, the API default).
     """
     clauses = ["t.owner_id = ?"]
     params: list[object] = [owner_id]
@@ -200,6 +203,17 @@ def list_tasks(
     if project_id is not None:
         clauses.append("t.project_id = ?")
         params.append(project_id)
+    if overdue is not None:
+        today = date.today().isoformat()
+        if overdue:
+            clauses.append(
+                "(t.due_date IS NOT NULL AND t.due_date < ? AND t.status != 'done')"
+            )
+        else:
+            clauses.append(
+                "(t.due_date IS NULL OR t.due_date >= ? OR t.status = 'done')"
+            )
+        params.append(today)
     if query:
         clauses.append(
             "(t.title LIKE ? ESCAPE '\\' OR t.description LIKE ? ESCAPE '\\')"

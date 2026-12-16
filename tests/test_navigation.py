@@ -56,6 +56,7 @@ def test_project_tag_links_to_the_project_page(client, sign_in):
     without = client.get("/tasks/5").text
     assert "project-tag" not in without
 
-    # the number of tags equals the number of tasks that have a project
+    # the number of tags equals the number of tasks with a project; the overdue
+    # task of project 1 is not part of the All list any more
     tags = re.findall(r'class="project-tag" href="/projects/(\d+)"', home)
-    assert sorted(tags) == ["1", "1", "1", "1", "2"]
+    assert sorted(tags) == ["1", "1", "1", "2"]

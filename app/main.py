@@ -34,6 +34,8 @@ from app.db import (
     update_task,
 )
 from app.models import (
+    FILTER_LABELS,
+    FILTERS,
     PRIORITIES,
     PRIORITY_LABELS,
     STATUS_LABELS,
@@ -125,6 +127,8 @@ def _context(request: Request, **extra: object) -> dict[str, object]:
     """Values every template of the base layout needs."""
     context: dict[str, object] = {
         "statuses": STATUSES,
+        "filters": FILTERS,
+        "filter_labels": FILTER_LABELS,
         "priorities": PRIORITIES,
         "status_labels": STATUS_LABELS,
         "priority_labels": PRIORITY_LABELS,
@@ -258,21 +262,33 @@ def task_list(
     q: str | None = None,
     sort: str | None = None,
 ) -> HTMLResponse:
-    """The task list, narrowed down by status and search, ordered by ``sort``."""
-    active_status = status if status in STATUSES else None
+    """The task list, narrowed down by status and search, ordered by ``sort``.
+
+    "All" hides overdue tasks: they live in the Overdue tab, which is a filter
+    built from the due date and the status, not a stored status.
+    """
+    active_status = status if status in FILTERS else None
     active_query = _clean_query(q)
     active_sort = sort if sort in SORT_ORDERS else DEFAULT_SORT
+    owner_id = _owner(request)
+    if active_status == "overdue":
+        tasks = list_tasks(
+            owner_id, query=active_query, sort=active_sort, overdue=True
+        )
+    elif active_status is not None:
+        tasks = list_tasks(
+            owner_id, active_status, query=active_query, sort=active_sort
+        )
+    else:
+        tasks = list_tasks(
+            owner_id, query=active_query, sort=active_sort, overdue=False
+        )
     return templates.TemplateResponse(
         request,
         "index.html",
         _context(
             request,
-            tasks=list_tasks(
-                _owner(request),
-                active_status,
-                query=active_query,
-                sort=active_sort,
-            ),
+            tasks=tasks,
             active_status=active_status,
             search=active_query or "",
             sort=active_sort,

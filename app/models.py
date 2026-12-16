@@ -9,6 +9,10 @@ PRIORITIES = ("low", "medium", "high")
 
 STATUS_LABELS = {"todo": "To do", "in_progress": "In progress", "done": "Done"}
 PRIORITY_LABELS = {"low": "Low", "medium": "Medium", "high": "High"}
+# "overdue" is not a stored status: it is a filter built from due_date and
+# status, but the tab bar shows it next to the statuses, so it has a label too.
+FILTER_LABELS = {**STATUS_LABELS, "overdue": "Overdue"}
+FILTERS = STATUSES + ("overdue",)
 
 DUE_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 

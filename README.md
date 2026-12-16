@@ -40,7 +40,9 @@
   The date input on the task form and `POST` / `PUT` / `PATCH` on the API accept
   it; a malformed or impossible date is a `422`. An overdue task (due before
   today and not `done`) is marked "Overdue" on the task list, the project page
-  and the task page
+  and the task page. The `All` list leaves overdue tasks out and the **Overdue**
+  tab lists them; the `To do`, `In progress` and `Done` tabs keep all tasks of
+  their status, overdue or not
 - Pages to create, view, edit and delete a task
 - Validation: the title is required; an unknown `status` or `priority` falls
   back to a default instead of breaking the page
@@ -56,7 +58,7 @@
 - Each account sees and changes only its own projects and tasks. Every query is
   filtered by the owner, and another user's record answers `404`, exactly like a
   record that does not exist, so an id cannot be probed for
-- A pytest suite of 59 tests (`tests/`), run with `pytest` from the project root
+- A pytest suite of 62 tests (`tests/`), run with `pytest` from the project root
 
 ## JSON API
 
@@ -149,7 +151,7 @@ Run the suite from the project root, inside the activated virtual environment:
 pytest
 ```
 
-59 tests, all passing. Every test gets its own empty database in a temporary
+62 tests, all passing. Every test gets its own empty database in a temporary
 directory: `tests/conftest.py` points `DB_PATH` there, so `pytest` never opens
 or changes the `tasks.db` of the project folder. The suite covers the four CRUD
 operations, the `404` and `422` answers, access without a session, another

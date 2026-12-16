@@ -40,6 +40,7 @@ from app.models import (
     STATUSES,
     Project,
     Task,
+    normalize_due_date,
 )
 from app.schemas import (
     ProjectCreate,
@@ -172,8 +173,13 @@ def _clean_form(
     priority: str,
     project_id: str,
     owner_id: int,
+    due_date: str = "",
 ) -> tuple[dict[str, object], list[str]]:
-    """Validate the task form: the title is required, the enums fall back."""
+    """Validate the task form: the title is required, the enums fall back.
+
+    The due date is optional; when it is given it has to be a real calendar
+    date written as YYYY-MM-DD, the same rule the API uses.
+    """
     chosen_project = _parse_project_id(project_id)
     values: dict[str, object] = {
         "title": title.strip(),
@@ -181,12 +187,17 @@ def _clean_form(
         "status": status if status in STATUSES else "todo",
         "priority": priority if priority in PRIORITIES else "medium",
         "project_id": chosen_project,
+        "due_date": (due_date or "").strip(),
     }
     errors = []
     if not values["title"]:
         errors.append("The title must not be empty.")
     if chosen_project is not None and get_project(chosen_project, owner_id) is None:
         errors.append("The selected project does not exist.")
+    try:
+        values["due_date"] = normalize_due_date(due_date)
+    except ValueError:
+        errors.append("The due date must be a real date in the YYYY-MM-DD format.")
     return values, errors
 
 
@@ -279,6 +290,7 @@ def task_new(request: Request, project_id: int | None = None) -> HTMLResponse:
         "status": "todo",
         "priority": "medium",
         "project_id": project_id,
+        "due_date": "",
     }
     return _task_form(request, values, [], None)
 
@@ -291,11 +303,12 @@ def task_create(
     status: Annotated[str, Form()] = "todo",
     priority: Annotated[str, Form()] = "medium",
     project_id: Annotated[str, Form()] = "",
+    due_date: Annotated[str, Form()] = "",
 ) -> Response:
     """Store a new task and open its page."""
     owner_id = _owner(request)
     values, errors = _clean_form(
-        title, description, status, priority, project_id, owner_id
+        title, description, status, priority, project_id, owner_id, due_date
     )
     if errors:
         return _task_form(request, values, errors, None, status_code=422)
@@ -315,6 +328,7 @@ def task_edit_form(request: Request, task_id: int) -> HTMLResponse:
         "status": task.status,
         "priority": task.priority,
         "project_id": task.project_id,
+        "due_date": task.due_date or "",
     }
     return _task_form(request, values, [], task_id)
 
@@ -328,13 +342,14 @@ def task_edit(
     status: Annotated[str, Form()] = "todo",
     priority: Annotated[str, Form()] = "medium",
     project_id: Annotated[str, Form()] = "",
+    due_date: Annotated[str, Form()] = "",
 ) -> Response:
     """Save the edited task and go back to its page."""
     owner_id = _owner(request)
     if get_task(task_id, owner_id) is None:
         raise HTTPException(status_code=404, detail="Task not found")
     values, errors = _clean_form(
-        title, description, status, priority, project_id, owner_id
+        title, description, status, priority, project_id, owner_id, due_date
     )
     if errors:
         return _task_form(request, values, errors, task_id, status_code=422)
@@ -619,7 +634,7 @@ def api_task_patch(task_id: int, payload: TaskPatch, owner_id: Owner) -> Task:
     changes = {
         field: value
         for field, value in payload.model_dump(exclude_unset=True).items()
-        if field == "project_id" or value is not None
+        if field in ("project_id", "due_date") or value is not None
     }
     _checked_project(changes.get("project_id"), owner_id)
     values = {
@@ -628,6 +643,7 @@ def api_task_patch(task_id: int, payload: TaskPatch, owner_id: Owner) -> Task:
         "status": task.status,
         "priority": task.priority,
         "project_id": task.project_id,
+        "due_date": task.due_date,
     }
     values.update(changes)
     update_task(task_id, **values, owner_id=owner_id)

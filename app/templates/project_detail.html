@@ -27,6 +27,12 @@
           <span class="badge status-{{ task.status }}">{{ status_labels[task.status] }}</span>
           <span class="task-title"><a href="/tasks/{{ task.id }}">{{ task.title }}</a></span>
           <span class="badge prio-{{ task.priority }}">{{ priority_labels[task.priority] }}</span>
+          {% if task.due_date %}
+            <span class="badge due-date">Due {{ task.due_date }}</span>
+          {% endif %}
+          {% if task.is_overdue %}
+            <span class="badge overdue">Overdue</span>
+          {% endif %}
         </li>
       {% endfor %}
     </ul>

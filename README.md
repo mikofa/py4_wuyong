@@ -36,6 +36,11 @@
   `newest` (default), `oldest` and `priority` (high, medium, low). Every value
   maps to a fixed ORDER BY through a whitelist in `app/db.py`; an unknown value
   falls back to `newest` on the page and answers `422` in the API
+- Due dates: a task may carry an optional `due_date` written as `YYYY-MM-DD`.
+  The date input on the task form and `POST` / `PUT` / `PATCH` on the API accept
+  it; a malformed or impossible date is a `422`. An overdue task (due before
+  today and not `done`) is marked "Overdue" on the task list, the project page
+  and the task page
 - Pages to create, view, edit and delete a task
 - Validation: the title is required; an unknown `status` or `priority` falls
   back to a default instead of breaking the page
@@ -51,7 +56,7 @@
 - Each account sees and changes only its own projects and tasks. Every query is
   filtered by the owner, and another user's record answers `404`, exactly like a
   record that does not exist, so an id cannot be probed for
-- A pytest suite of 50 tests (`tests/`), run with `pytest` from the project root
+- A pytest suite of 59 tests (`tests/`), run with `pytest` from the project root
 
 ## JSON API
 
@@ -74,6 +79,12 @@ The same data is available under `/api`. The interactive documentation opens at
 Status codes: `200` for a successful read or update, `201` for a created
 record, `204` for a successful delete, `404` for an unknown id and `422` for a
 body that does not pass validation. Errors are JSON: `{"detail": "..."}`.
+
+A task body may include `due_date` (`"YYYY-MM-DD"` or `null`). `PATCH` keeps the
+current date unless the field is sent, and an explicit `null` clears it; `PUT`
+replaces the whole task, so a `PUT` without the field clears the date as well.
+The seed demo tasks get their dates relative to the day the database is created,
+so one of them is always late and shows the "Overdue" mark.
 
 Authentication: the API shares the session cookie with the site, so there is
 no second token to manage. Sign in at `/login` in the browser and then use
@@ -138,7 +149,7 @@ Run the suite from the project root, inside the activated virtual environment:
 pytest
 ```
 
-50 tests, all passing. Every test gets its own empty database in a temporary
+59 tests, all passing. Every test gets its own empty database in a temporary
 directory: `tests/conftest.py` points `DB_PATH` there, so `pytest` never opens
 or changes the `tasks.db` of the project folder. The suite covers the four CRUD
 operations, the `404` and `422` answers, access without a session, another

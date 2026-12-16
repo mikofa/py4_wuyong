@@ -2,6 +2,7 @@
 
 import os
 import sqlite3
+from datetime import date, timedelta
 from pathlib import Path
 
 from app.auth import hash_password
@@ -32,6 +33,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     status      TEXT    NOT NULL DEFAULT 'todo',
     priority    TEXT    NOT NULL DEFAULT 'medium',
     created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    due_date    TEXT,
     project_id  INTEGER REFERENCES projects (id) ON DELETE CASCADE,
     owner_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE
 );
@@ -39,7 +41,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 
 TASK_SELECT = """
 SELECT t.id, t.title, t.description, t.status, t.priority, t.created_at,
-       t.project_id, t.owner_id, p.title AS project_title
+       t.due_date, t.project_id, t.owner_id, p.title AS project_title
 FROM tasks AS t
 LEFT JOIN projects AS p ON p.id = t.project_id
 """
@@ -69,20 +71,21 @@ DEMO_PROJECTS = [
     ("Personal", "Small things that are not part of the course."),
 ]
 
-# title, description, status, priority, index of the project (None = no project)
+# title, description, status, priority, project index (None = no project),
+# days from today for the due date (None = no due date)
 DEMO_TASKS = [
     ("Read the assignment brief",
-     "Check the level requirements before writing code.", "done", "high", 0),
+     "Check the level requirements before writing code.", "done", "high", 0, -7),
     ("Design the tasks table",
-     "Decide the columns and the allowed values of status.", "done", "medium", 0),
+     "Decide the columns and the allowed values of status.", "done", "medium", 0, None),
     ("Build the task list page",
-     "Render the list with Jinja2 and filter it by status.", "in_progress", "high", 0),
+     "Render the list with Jinja2 and filter it by status.", "in_progress", "high", 0, 3),
     ("Add the create form",
-     "The title is required, the priority has three values.", "todo", "medium", 0),
+     "The title is required, the priority has three values.", "todo", "medium", 0, -2),
     ("Write the README",
-     "Installation steps and the commands that start the project.", "todo", "low", None),
+     "Installation steps and the commands that start the project.", "todo", "low", None, 10),
     ("Buy groceries",
-     "Milk, bread and something for dinner.", "todo", "low", 1),
+     "Milk, bread and something for dinner.", "todo", "low", 1, None),
 ]
 
 
@@ -147,15 +150,21 @@ def seed_tasks(conn: sqlite3.Connection, owner_id: int) -> None:
     project_ids = [
         row["id"] for row in conn.execute("SELECT id FROM projects ORDER BY id")
     ]
+    today = date.today()
     rows = []
-    for title, description, status, priority, index in DEMO_TASKS:
+    for title, description, status, priority, index, due_offset in DEMO_TASKS:
         project_id = None
         if index is not None and index < len(project_ids):
             project_id = project_ids[index]
-        rows.append((title, description, status, priority, project_id, owner_id))
+        due_date = None
+        if due_offset is not None:
+            due_date = (today + timedelta(days=due_offset)).isoformat()
+        rows.append(
+            (title, description, status, priority, due_date, project_id, owner_id)
+        )
     conn.executemany(
-        "INSERT INTO tasks (title, description, status, priority, project_id, owner_id)"
-        " VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO tasks (title, description, status, priority, due_date,"
+        " project_id, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
         rows,
     )
 
@@ -231,14 +240,15 @@ def create_task(
     priority: str,
     project_id: int | None,
     owner_id: int,
+    due_date: str | None = None,
 ) -> int:
     """Insert a task for this owner and return the id the database gave it."""
     conn = get_connection()
     try:
         cursor = conn.execute(
-            "INSERT INTO tasks (title, description, status, priority, project_id,"
-            " owner_id) VALUES (?, ?, ?, ?, ?, ?)",
-            (title, description, status, priority, project_id, owner_id),
+            "INSERT INTO tasks (title, description, status, priority, due_date,"
+            " project_id, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (title, description, status, priority, due_date, project_id, owner_id),
         )
         conn.commit()
         return int(cursor.lastrowid)
@@ -254,14 +264,24 @@ def update_task(
     priority: str,
     project_id: int | None,
     owner_id: int,
+    due_date: str | None = None,
 ) -> None:
     """Overwrite the editable fields of one task of this owner."""
     conn = get_connection()
     try:
         conn.execute(
             "UPDATE tasks SET title = ?, description = ?, status = ?, priority = ?,"
-            " project_id = ? WHERE id = ? AND owner_id = ?",
-            (title, description, status, priority, project_id, task_id, owner_id),
+            " due_date = ?, project_id = ? WHERE id = ? AND owner_id = ?",
+            (
+                title,
+                description,
+                status,
+                priority,
+                due_date,
+                project_id,
+                task_id,
+                owner_id,
+            ),
         )
         conn.commit()
     finally:

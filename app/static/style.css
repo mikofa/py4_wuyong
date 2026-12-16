@@ -218,6 +218,7 @@ body {
 }
 
 .form input[type="text"],
+.form input[type="date"],
 .form textarea,
 .form select {
   width: 100%;
@@ -230,6 +231,7 @@ body {
 }
 
 .form input[type="text"]:focus,
+.form input[type="date"]:focus,
 .form textarea:focus,
 .form select:focus {
   border-color: var(--accent);
@@ -818,4 +820,16 @@ body {
   margin: -8px 0 14px;
   font-size: 0.82rem;
   color: var(--muted);
+}
+
+/* ---------- due dates ---------- */
+
+.badge.due-date {
+  background: #eef1f4;
+  color: var(--muted);
+}
+
+.badge.overdue {
+  background: #fdecea;
+  color: #7f2a21;
 }

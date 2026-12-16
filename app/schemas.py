@@ -6,7 +6,7 @@ should see the page again. The API is stricter: a wrong value is a 422.
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models import PRIORITIES, STATUSES
+from app.models import PRIORITIES, STATUSES, normalize_due_date
 
 
 def _check_choice(value: str, allowed: tuple[str, ...], name: str) -> str:
@@ -23,6 +23,7 @@ class TaskCreate(BaseModel):
     status: str = "todo"
     priority: str = "medium"
     project_id: int | None = None
+    due_date: str | None = None
 
     @field_validator("status")
     @classmethod
@@ -33,6 +34,11 @@ class TaskCreate(BaseModel):
     @classmethod
     def priority_is_known(cls, value: str) -> str:
         return _check_choice(value, PRIORITIES, "priority")
+
+    @field_validator("due_date")
+    @classmethod
+    def due_date_is_a_date(cls, value: str | None) -> str | None:
+        return normalize_due_date(value)
 
 
 class TaskReplace(TaskCreate):
@@ -47,6 +53,7 @@ class TaskPatch(BaseModel):
     status: str | None = None
     priority: str | None = None
     project_id: int | None = None
+    due_date: str | None = None
 
     @field_validator("status")
     @classmethod
@@ -62,6 +69,11 @@ class TaskPatch(BaseModel):
             return None
         return _check_choice(value, PRIORITIES, "priority")
 
+    @field_validator("due_date")
+    @classmethod
+    def due_date_is_a_date(cls, value: str | None) -> str | None:
+        return normalize_due_date(value)
+
 
 class TaskOut(BaseModel):
     """One task as the API returns it."""
@@ -74,6 +86,7 @@ class TaskOut(BaseModel):
     status: str
     priority: str
     created_at: str
+    due_date: str | None = None
     project_id: int | None = None
     project_title: str | None = None
 

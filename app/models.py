@@ -1,12 +1,34 @@
 """Data structures shared by the database layer and the routes."""
 
+import re
 from dataclasses import dataclass
+from datetime import date
 
 STATUSES = ("todo", "in_progress", "done")
 PRIORITIES = ("low", "medium", "high")
 
 STATUS_LABELS = {"todo": "To do", "in_progress": "In progress", "done": "Done"}
 PRIORITY_LABELS = {"low": "Low", "medium": "Medium", "high": "High"}
+
+DUE_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def normalize_due_date(raw: str | None) -> str | None:
+    """Return the due date as YYYY-MM-DD, or None when the value is empty.
+
+    Raises ValueError for anything that is not a real calendar date written in
+    that exact format, so the forms and the API share one rule.
+    """
+    text = (raw or "").strip()
+    if not text:
+        return None
+    if not DUE_DATE_PATTERN.match(text):
+        raise ValueError("due date must be in the YYYY-MM-DD format")
+    try:
+        date.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError("due date is not a real calendar date") from exc
+    return text
 
 
 @dataclass
@@ -68,6 +90,7 @@ class Task:
     status: str
     priority: str
     created_at: str
+    due_date: str | None = None
     project_id: int | None = None
     project_title: str | None = None
     owner_id: int = 0
@@ -83,7 +106,15 @@ class Task:
             status=data["status"],
             priority=data["priority"],
             created_at=data["created_at"],
+            due_date=data.get("due_date"),
             project_id=data.get("project_id"),
             project_title=data.get("project_title"),
             owner_id=data.get("owner_id", 0),
         )
+
+    @property
+    def is_overdue(self) -> bool:
+        """True when the due date is before today and the task is not done."""
+        if not self.due_date or self.status == "done":
+            return False
+        return self.due_date < date.today().isoformat()

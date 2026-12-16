@@ -12,6 +12,12 @@
       {% if task.project_title %}
         <a class="project-tag" href="/projects/{{ task.project_id }}">{{ task.project_title }}</a>
       {% endif %}
+      {% if task.due_date %}
+        <span class="badge due-date">Due {{ task.due_date }}</span>
+      {% endif %}
+      {% if task.is_overdue %}
+        <span class="badge overdue">Overdue</span>
+      {% endif %}
     </div>
 
     <h1 class="detail-title">{{ task.title }}</h1>
